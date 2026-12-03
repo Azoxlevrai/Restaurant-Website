@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        /* Styles pour les sections */
+        .menu-section {
+            margin-top: 40px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 1000px;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 0 20px;
+            box-sizing: border-box;
+        }
+        .menu-section-title {
+            font-size: 2rem;
+            color: #2c3e50;
+            border-bottom: 2px solid #f39c12;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .menu-section-title h2 {
+            margin: 0;
+            font-size: 1.8rem;
+        }
+
+        /* Styles spécifiques pour la grille du menu */
+        .menu-container { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); 
+            gap: 20px; 
+        }
+
+        @media (max-width: 600px) {
+            .menu-container { grid-template-columns: 1fr; }
+        }
+
+        .plate-card { background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1); position: relative; cursor: pointer; transition: transform 0.2s ease; }
+        .plate-card:hover { transform: scale(1.02); }
+        
+        .plate-image { width: 100%; height: 200px; object-fit: cover; display: block; aspect-ratio: 3 / 2; } 
+        
+        .plate-info { padding: 20px; }
+        .plate-name { font-size: 1.5rem; color: #2c3e50; margin: 0; }
+        .plate-price { color: #f39c12; font-weight: bold; font-size: 1.2rem; }
+
+        #loading-indicator {
+            text-align: center; padding: 40px; font-size: 1.5rem; color: #f39c12; font-weight: bold; display: none;
+        }
+
+        /* Modales communes */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: white; border-radius: 8px; width: 95%; max-width: 700px; max-height: 90vh; 
+            overflow-y: auto; position: relative; display: flex; flex-direction: column;
+        }
+        
+        /* Vue Plat spécifique */
+        .plate-view-image { 
+            width: 100%; max-height: 55vh; object-fit: contain; background: #111; 
+            border-top-left-radius: 8px; border-top-right-radius: 8px; display: block;
+        }
+        .close-view-btn {
+            position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,0.5); color: white;
+            border: none; border-radius: 50%; width: 35px; height: 35px; font-size: 1.5rem;
+            cursor: pointer; display: flex; justify-content: center; align-items: center; z-index: 10;
+        }
+        .close-view-btn:hover { background: rgba(0,0,0,0.8); }
+
+        /* Bouton Activer Mode Click & Collect */
+        #toggle-cc-mode-btn {
+            background-color: #f39c12; color: white; border: none; padding: 12px 30px; 
+            border-radius: 8px; font-size: 1.3rem; font-weight: bold; cursor: pointer; 
+            transition: background-color 0.3s ease, transform 0.1s ease; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        #toggle-cc-mode-btn:active { transform: scale(0.98); }
+        #toggle-cc-mode-btn:hover { filter: brightness(1.1); }
+
+        /* Bouton Panier Flottant */
+        #floating-cart-btn {
+            position: fixed; bottom: 30px; right: 30px; background: #27ae60; color: white;
+            border: none; border-radius: 50px; padding: 15px 25px; font-size: 1.2rem; font-weight: bold;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.3); z-index: 1500; display: none;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+        #floating-cart-btn:hover { background: #2ecc71; transform: scale(1.05); }
+
+        /* Style de la liste du panier */
+        .cart-item {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #ecf0f1; padding: 15px 0;
+        }
+        .cart-item-info { flex: 1; }
+        .cart-item-controls { display: flex; align-items: center; gap: 10px; }
+        .cart-btn-qty {
+            background: #ecf0f1; border: none; border-radius: 4px; width: 30px; height: 30px;
+            font-size: 1.2rem; font-weight: bold; cursor: pointer; color: #2c3e50;
+        }
+        .cart-btn-qty:hover { background: #bdc3c7; }
+
+        /* --- CLASSES POUR L'ANIMATION DE VOL VERS LE PANIER --- */
+        .fly-to-cart-clone {
+            position: absolute;
+            z-index: 9999;
+            object-fit: cover;
+            border-radius: 8px;
+            pointer-events: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            transform-origin: center center;
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        
+        @keyframes bounceCart {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        .cart-bounce {
+            animation: bounceCart 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header-placeholder"></div>
+
+    <main style="flex: 1; display: flex; flex-direction: column;">
+        <h1 style="text-align:center; margin-top:40px; margin-bottom: 10px;">Notre Menu</h1>
+        
+        <!-- BOUTON D'ACTIVATION DU MODE CLICK & Collect (MASQUÉ PAR DÉFAUT) -->
+        <div id="cc-mode-wrapper" style="text-align: center; margin-bottom: 30px; display: none;">
+            <button id="toggle-cc-mode-btn" onclick="toggleCCMode()">🛍️ Activer le Click & Collect</button>
+        </div>
+
+        <div style="text-align: center; display: flex; justify-content: center; gap: 15px;">
+            <button id="create-plate-btn" style="display: none; background-color: #f39c12; color: #fff; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 1.1rem;">Créer un Plat</button>
+            <button id="create-section-btn" style="display: none; background-color: #2c3e50; color: #fff; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 1.1rem;">Créer une Section</button>
+        </div>
+
+        <div id="loading-indicator">⏳ Chargement des spécialités...</div>
+        <div id="menu-content" style="min-height: 50vh;"></div>
+    </main>
+
+    <div id="footer-placeholder"></div>
+
+    <!-- Bouton Panier Flottant -->
+    <button id="floating-cart-btn" onclick="openCartModal()">🛒 Panier <span id="cart-count">(0)</span></button>
+
+    <!-- Modale de Vue Globale d'un Plat -->
+    <div id="plate-view-modal" class="modal-overlay">
+        <div class="modal-content" style="text-align: center;">
+            <button class="close-view-btn" id="close-view-btn">&times;</button>
+            <div id="plate-view-img-container"></div>
+            <div style="padding: 25px; text-align: left;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 15px;">
+                    <h2 id="view-plate-name" style="margin: 0; font-size: 2.2rem; color: #2c3e50; font-family: 'Playfair Display', 'Georgia', serif; font-weight: bold;"></h2>
+                    <div id="view-plate-price" style="color: #f39c12; font-weight: bold; font-size: 1.6rem; margin: 0; white-space: nowrap;"></div>
+                </div>
+                <p id="view-plate-desc" style="font-size: 1.2rem; color: #555; line-height: 1.6; margin-top: 15px;"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale "Sous-page" Panier Click & Collect -->
+    <div id="cart-modal" class="modal-overlay" style="z-index: 2500;">
+        <div class="modal-content" style="padding: 30px;">
+            <button class="close-view-btn" onclick="closeCartModal()" style="top: 15px; right: 15px; color: black; background: #eee;">&times;</button>
+            <h2 style="margin-top: 0; color: #2c3e50; border-bottom: 2px solid #27ae60; padding-bottom: 10px;">🛒 Votre Panier Click & Collect</h2>
+            
+            <!-- CONTENEUR DES PLATS -->
+            <div id="cart-items-container" style="margin-top: 20px;">
+            </div>
+            
+            <div style="margin-top: 20px; border-top: 2px solid #ecf0f1; padding-top: 20px; text-align: right;">
+                <h3 style="margin: 0; font-size: 1.5rem; color: #2c3e50;">Total estimé : <span id="cart-total-price" style="color: #f39c12;">0.00 €</span></h3>
+            </div>
+
+            <!-- Formulaire Client Click & Collect avec Date/Heure -->
+            <div style="margin-top: 20px; text-align: left; background: #f9f9f9; padding: 20px; border-radius: 8px;">
+                <h4 style="margin-top: 0; color: #2c3e50;">Retrait & Coordonnées</h4>
+                
+                <div style="display: flex; gap: 15px; margin-bottom: 5px;">
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold; display: block; margin-bottom: 5px;">Date de retrait*</label>
+                        <input type="text" inputmode="numeric" id="cc-date" required placeholder="JJ/MM/AAAA" maxlength="10" autocomplete="off" oninput="formatDateInput(this, event)" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold; display: block; margin-bottom: 5px;">Heure de retrait*</label>
+                        <input type="text" inputmode="numeric" id="cc-time" required placeholder="HH:MM" maxlength="5" autocomplete="off" oninput="formatTimeInput(this, event)" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                    </div>
+                </div>
+                
+                <!-- Zone d'indication dynamique des horaires -->
+                <div id="hours-hint" style="font-size: 0.9rem; margin-bottom: 15px; min-height: 20px;"></div>
+
+                <label style="font-weight: bold; display: block; margin-bottom: 5px;">Nom & Prénom*</label>
+                <input type="text" id="cc-name" required placeholder="Ex: Jean Dupont" autocomplete="name" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                
+                <label style="font-weight: bold; display: block; margin-bottom: 5px;">Adresse E-mail*</label>
+                <input type="email" id="cc-email" required placeholder="jean.dupont@email.com" autocomplete="email" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                
+                <label style="display: flex; align-items: flex-start; gap: 10px; font-size: 0.9rem; color: #555; margin-bottom: 10px; cursor: pointer;">
+                    <input type="checkbox" id="cc-consent" style="margin-top: 3px; width: 18px; height: 18px;">
+                    <span style="line-height: 1.4;">J'accepte de partager mon adresse e-mail à des fins promotionnelles.</span>
+                </label>
+            </div>
+            
+            <button onclick="confirmOrder()" id="pay-button" style="margin-top: 20px; width: 100%; padding: 15px; background: #27ae60; color: white; border: none; border-radius: 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer; transition: background 0.2s;">💳 Payer la commande sécurisée</button>
+        </div>
+    </div>
+
+    <!-- Modales Admin -->
+    <div id="plate-modal" class="modal-overlay">
+        <div class="modal-content" style="padding: 30px; width: 90%; max-width: 500px; color: black;">
+            <h2 id="modal-title" style="margin-top: 0;">Créer un Plat</h2>
+            <input type="hidden" id="plate-id">
+            
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">Nom*</label>
+            <input type="text" id="plate-name" required style="width: 100%; padding: 8px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">Prix</label>
+            <input type="text" id="plate-price" placeholder="Laisser vide si non commandable (ex: Buffet)" style="width: 100%; padding: 8px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">Section*</label>
+            <select id="plate-section" required style="width: 100%; padding: 8px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"></select>
+
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">Description</label>
+            <textarea id="plate-desc" rows="3" style="width: 100%; padding: 8px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"></textarea>
+            
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">Image</label>
+            <input type="file" id="plate-image" accept="image/*" style="width: 100%; margin-bottom: 20px;">
+            
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" id="modal-cancel" style="padding: 10px 15px; border: 1px solid #ccc; background: #fff; cursor: pointer; border-radius: 4px;">Annuler</button>
+                <button type="button" id="modal-save" style="padding: 10px 15px; border: none; background: #f39c12; color: white; font-weight: bold; cursor: pointer; border-radius: 4px;">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-modal" class="modal-overlay">
+        <div class="modal-content" style="padding: 30px; width: 90%; max-width: 400px; color: black;">
+            <h2 id="section-modal-title" style="margin-top: 0;">Créer une Section</h2>
+            <input type="hidden" id="section-id">
+            
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">Nom de la section*</label>
+            <input type="text" id="section-name" required placeholder="ex: Entrées, Plats, Desserts..." style="width: 100%; padding: 8px; margin-bottom: 20px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" id="modal-sec-cancel" style="padding: 10px 15px; border: 1px solid #ccc; background: #fff; cursor: pointer; border-radius: 4px;">Annuler</button>
+                <button type="button" id="modal-sec-save" style="padding: 10px 15px; border: none; background: #2c3e50; color: white; font-weight: bold; cursor: pointer; border-radius: 4px;">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let globalIsAdmin = false;
+        let globalSections = [];
+        let restaurantSchedule = { weekly: {}, special: {} };
+        
+        // --- VÉRIFICATION DES RETOURS DE PAIEMENT STRIPE ---
+        async function checkPaymentStatus() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const sessionId = urlParams.get('session_id');
+            
+            if (urlParams.get('success') === 'true' && sessionId) {
+                try {
+                    const res = await fetch('/api/click-collect/verify-payment', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sessionId: sessionId })
+                    });
+                    
+                    const data = await res.json();
+                    
+                    if (data.success) {
+                        showToast("✅ Paiement réussi ! Votre commande est validée et en cours de préparation.", 5000);
+                    } else {
+                        showToast("⚠️ Le paiement semble incomplet ou en cours de validation.", 5000);
+                    }
+                } catch (e) {
+                    console.error("Erreur vérification paiement", e);
+                }
+                
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+            
+            if (urlParams.get('canceled') === 'true') {
+                showToast("❌ Paiement annulé. Vous pouvez reprendre votre commande quand vous le souhaitez.", 4000);
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+
+        // --- GESTION DES HORAIRES D'OUVERTURE ---
+        async function fetchSchedule() {
+            try {
+                const res = await fetch('/api/admin/schedule');
+                if (res.ok) {
+                    restaurantSchedule = await res.json();
+                }
+            } catch (e) {
+                console.error("Erreur de récupération des horaires :", e);
+            }
+        }
+
+        function parseTimeSlots(data) {
+            if (!data || data.length === 0) return "Fermé";
+            
+            if (data.length === 48 && typeof data[0] === 'boolean') {
+                let ranges = [];
+                let start = null;
+                for (let i = 0; i <= 48; i++) {
+                    if (data[i]) {
+                        if (start === null) start = i;
+                    } else {
+                        if (start !== null) {
+                            ranges.push(formatTimeSlot(start) + " - " + formatTimeSlot(i));
+                            start = null;
+                        }
+                    }
+                }
+                return ranges.length > 0 ? ranges.join(', ') : "Fermé";
+            }
+
+            if (Array.isArray(data) && data[0] && typeof data[0] === 'object') {
+                let ranges = data.filter(r => r.start && r.end).map(r => `${r.start} - ${r.end}`);
+                return ranges.length > 0 ? ranges.join(', ') : "Fermé";
+            }
+            
+            return "Fermé";
+        }
+
+        function formatTimeSlot(slotIndex) {
+            const hh = Math.floor(slotIndex / 2);
+            const mm = (slotIndex % 2 === 1) ? "30" : "00";
+            return `${hh.toString().padStart(2, '0')}h${mm}`;
+        }
+
+        function checkDateHours() {
+            const dateInput = document.getElementById('cc-date').value;
+            const hintEl = document.getElementById('hours-hint');
+            
+            if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dateInput)) {
+                hintEl.innerHTML = "";
+                return;
+            }
+
+            const [dd, mm, yyyy] = dateInput.split('/').map(Number);
+            const fullDate = `${String(dd).padStart(2,'0')}/${String(mm).padStart(2,'0')}/${yyyy}`;
+            const dateObj = new Date(yyyy, mm - 1, dd);
+            const dayOfWeek = dateObj.getDay();
+
+            let slotsData = null;
+            
+            if (restaurantSchedule.special && restaurantSchedule.special[fullDate]) {
+                slotsData = restaurantSchedule.special[fullDate];
+            } else if (restaurantSchedule.weekly && restaurantSchedule.weekly[dayOfWeek]) {
+                slotsData = restaurantSchedule.weekly[dayOfWeek];
+            }
+
+            const formatted = parseTimeSlots(slotsData);
+            
+            if (formatted === "Fermé") {
+                hintEl.innerHTML = `<strong>Attention :</strong> Le restaurant est fermé ce jour-là.`;
+                hintEl.style.color = "#e74c3c";
+            } else {
+                hintEl.innerHTML = `<strong>Horaires d'ouverture ce jour :</strong> ${formatted}`;
+                hintEl.style.color = "#27ae60";
+            }
+        }
+
+        // --- LOGIQUE MODE ET PANIER CLICK & COLLECT ---
+        let cart = {}; // Format: { "plateId1": { plateData: {...}, quantity: 2 }, ... }
+        let isCCMode = false;
+
+        function toggleCCMode() {
+            isCCMode = !isCCMode;
+            const modeBtn = document.getElementById('toggle-cc-mode-btn');
+
+            if (isCCMode) {
+                modeBtn.innerHTML = '❌ Quitter le Click & Collect';
+                modeBtn.style.backgroundColor = '#e74c3c';
+                showToast("🛍️ Mode Click & Collect activé !<br><small>Cliquez directement sur un plat pour l'ajouter au panier.</small>");
+            } else {
+                modeBtn.innerHTML = '🛍️ Activer le Click & Collect';
+                modeBtn.style.backgroundColor = '#f39c12';
+                cart = {}; 
+                showToast("Mode Click & Collect désactivé.<br><small>Panier réinitialisé.</small>");
+            }
+            
+            // Masquer les plats non commandables (sans prix) quand on est en mode C&C
+            document.querySelectorAll('.plate-card').forEach(card => {
+                if (isCCMode && card.dataset.hasPrice === "false") {
+                    card.style.display = 'none';
+                } else {
+                    card.style.display = 'block';
+                }
+            });
+
+            updateCartUI();
+        }
+
+        function animateFlyToCart(event, plateId, plateData) {
+            const card = event.currentTarget;
+            const img = card.querySelector('.plate-image');
+            const cartBtn = document.getElementById('floating-cart-btn');
+
+            addToCart(plateId, plateData);
+
+            if (!img || !cartBtn) return;
+
+            const imgRect = img.getBoundingClientRect();
+            const initialTop = imgRect.top + window.scrollY;
+            const initialLeft = imgRect.left + window.scrollX;
+
+            const clone = img.cloneNode(true);
+            clone.classList.add('fly-to-cart-clone');
+            
+            clone.style.top = `${initialTop}px`;
+            clone.style.left = `${initialLeft}px`;
+            clone.style.width = `${imgRect.width}px`;
+            clone.style.height = `${imgRect.height}px`;
+            clone.style.margin = '0'; 
+            
+            document.body.appendChild(clone);
+
+            const cartRect = cartBtn.getBoundingClientRect();
+            const destTop = cartRect.top + window.scrollY + (cartRect.height / 2);
+            const destLeft = cartRect.left + window.scrollX + (cartRect.width / 2);
+
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    clone.style.top = `${destTop}px`;
+                    clone.style.left = `${destLeft}px`;
+                    clone.style.width = '20px';
+                    clone.style.height = '20px';
+                    clone.style.opacity = '0.2';
+                });
+            });
+
+            setTimeout(() => {
+                if (document.body.contains(clone)) {
+                    clone.remove();
+                }
+                cartBtn.classList.remove('cart-bounce');
+                void cartBtn.offsetWidth; 
+                cartBtn.classList.add('cart-bounce');
+            }, 500);
+        }
+
+        function addToCart(plateId, plateData) {
+            // Sécurité anti-ajout s'il n'y a pas de prix (Normalement bloqué par l'interface mais au cas où)
+            if (!plateData.Price || plateData.Price.trim() === '') {
+                showToast("⚠️ Ce plat ne peut pas être commandé en Click & Collect.");
+                return;
+            }
+
+            if (cart[plateId]) {
+                cart[plateId].quantity++;
+            } else {
+                cart[plateId] = { plateData: plateData, quantity: 1 };
+            }
+            updateCartUI();
+        }
+
+        function updateCartQuantity(plateId, delta) {
+            if (cart[plateId]) {
+                cart[plateId].quantity += delta;
+                if (cart[plateId].quantity <= 0) delete cart[plateId];
+                updateCartUI();
+            }
+        }
+
+        function updateCartUI() {
+            const btn = document.getElementById('floating-cart-btn');
+            const countSpan = document.getElementById('cart-count');
+            const container = document.getElementById('cart-items-container');
+            const totalSpan = document.getElementById('cart-total-price');
+            
+            let totalItems = 0;
+            let totalPrice = 0;
+            container.innerHTML = '';
+
+            for (const [id, item] of Object.entries(cart)) {
+                totalItems += item.quantity;
+                
+                const priceStr = (item.plateData.Price || '').replace(',', '.').replace(/[^0-9.]/g, '');
+                const priceNum = parseFloat(priceStr) || 0;
+                totalPrice += priceNum * item.quantity;
+
+                container.innerHTML += `
+                    <div class="cart-item">
+                        <div class="cart-item-info">
+                            <h4 style="margin: 0; color: #2c3e50;">${item.plateData.Name}</h4>
+                            <span style="color: #7f8c8d;">${item.plateData.Price} / unité</span>
+                        </div>
+                        <div class="cart-item-controls">
+                            <button class="cart-btn-qty" onclick="updateCartQuantity('${id}', -1)">-</button>
+                            <span style="font-weight: bold; width: 20px; text-align: center;">${item.quantity}</span>
+                            <button class="cart-btn-qty" onclick="updateCartQuantity('${id}', 1)">+</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (totalItems === 0) {
+                container.innerHTML = '<p style="text-align:center; color:#7f8c8d; font-style:italic;">Votre panier est vide.</p>';
+            }
+
+            if (isCCMode) {
+                btn.style.display = 'block';
+                countSpan.textContent = `(${totalItems})`;
+            } else {
+                btn.style.display = 'none';
+            }
+
+            totalSpan.textContent = totalPrice.toFixed(2) + ' €';
+        }
+
+        function openCartModal() { document.getElementById('cart-modal').style.display = 'flex'; }
+        function closeCartModal() { document.getElementById('cart-modal').style.display = 'none'; }
+
+        function formatDateInput(i, event) {
+            if(event && event.inputType === 'deleteContentBackward') {
+                checkDateHours(); 
+                return;
+            }
+            if((i.value.length === 2 || i.value.length === 5) && !i.value.endsWith('/')) i.value += '/';
+            if(i.value.length === 10) {
+                checkDateHours();
+            } else {
+                document.getElementById('hours-hint').innerHTML = "";
+            }
+        }
+
+        function formatTimeInput(i, event) {
+            if(event && event.inputType === 'deleteContentBackward') return;
+            if(i.value.length === 2 && !i.value.endsWith(':')) i.value += ':';
+        }
+
+        async function confirmOrder() {
+            const orderPayload = [];
+            
+            for (const [id, item] of Object.entries(cart)) {
+                orderPayload.push({
+                    plateId: id,
+                    quantity: item.quantity
+                });
+            }
+
+            if (orderPayload.length === 0) return alert("Votre panier est vide !");
+
+            const dateInput = document.getElementById('cc-date').value.trim();
+            const timeInput = document.getElementById('cc-time').value.trim();
+            const nameInput = document.getElementById('cc-name').value.trim();
+            const emailInput = document.getElementById('cc-email').value.trim();
+            const consentChecked = document.getElementById('cc-consent').checked;
+
+            if (!dateInput || !timeInput) return alert("Veuillez indiquer la date et l'heure de retrait souhaitée.");
+            if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dateInput)) return alert("Le format de la date est incorrect (JJ/MM/AAAA).");
+            if (!/^\d{2}:\d{2}$/.test(timeInput)) return alert("Le format de l'heure est incorrect (HH:MM).");
+            
+            const [dd, mm, yyyy] = dateInput.split('/').map(Number);
+            const [hh, min] = timeInput.split(':').map(Number);
+            const selectedDateTime = new Date(yyyy, mm - 1, dd, hh, min);
+            const now = new Date();
+
+            if (selectedDateTime < now) {
+                return alert("⚠️ La date et l'heure sélectionnées sont déjà passées ! Veuillez choisir un horaire futur.");
+            }
+            
+            const fullDateStr = `${String(dd).padStart(2,'0')}/${String(mm).padStart(2,'0')}/${yyyy}`;
+            const dayOfWeek = selectedDateTime.getDay();
+            const reqTime = hh * 60 + min;
+
+            let slotsData = null;
+            if (restaurantSchedule.special && restaurantSchedule.special[fullDateStr]) {
+                slotsData = restaurantSchedule.special[fullDateStr];
+            } else if (restaurantSchedule.weekly && restaurantSchedule.weekly[dayOfWeek]) {
+                slotsData = restaurantSchedule.weekly[dayOfWeek];
+            }
+
+            let isOpen = false;
+            if (slotsData) {
+                if (slotsData.length === 48 && typeof slotsData[0] === 'boolean') {
+                    const slotIndex = hh * 2 + (min >= 30 ? 1 : 0);
+                    isOpen = slotsData[slotIndex] === true;
+                } else if (Array.isArray(slotsData)) {
+                    if (slotsData.length > 0) {
+                        for (let r of slotsData) {
+                            if (!r.start || !r.end) continue;
+                            let [sh, sm] = r.start.replace('h', ':').split(':').map(Number);
+                            let [eh, em] = r.end.replace('h', ':').split(':').map(Number);
+                            let startMins = sh * 60 + (sm || 0);
+                            let endMins = eh * 60 + (em || 0);
+                            if (reqTime >= startMins && reqTime <= endMins) isOpen = true;
+                        }
+                    }
+                }
+            } else {
+                const hasWeeklyData = Object.keys(restaurantSchedule.weekly || {}).length > 0;
+                isOpen = !hasWeeklyData;
+            }
+
+            if (!isOpen) {
+                return alert("⚠️ Le restaurant est fermé à la date et l'heure de retrait demandées. Veuillez vérifier nos horaires d'ouverture.");
+            }
+
+            if (!nameInput || !emailInput) return alert("Veuillez renseigner votre nom et votre adresse e-mail pour passer commande.");
+            if (!emailInput.includes('@')) return alert("Veuillez saisir une adresse e-mail valide.");
+
+            const payloadToBackend = { 
+                order: orderPayload,
+                customer: {
+                    name: nameInput,
+                    email: emailInput,
+                    pickupDate: dateInput,
+                    pickupTime: timeInput,
+                    marketingConsent: consentChecked
+                }
+            };
+
+            const payButton = document.getElementById('pay-button');
+            payButton.innerText = "⏳ Redirection sécurisée...";
+            payButton.disabled = true;
+
+            try {
+                const res = await fetch('/api/click-collect/order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payloadToBackend) 
+                });
+
+                const data = await res.json();
+
+                if (res.ok && data.url) {
+                    window.location.href = data.url;
+                } else {
+                    alert("Erreur: " + (data.message || "Erreur lors du traitement."));
+                    payButton.innerText = "💳 Payer la commande sécurisée";
+                    payButton.disabled = false;
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Impossible de joindre le serveur pour le paiement.");
+                payButton.innerText = "💳 Payer la commande sécurisée";
+                payButton.disabled = false;
+            }
+        }
+
+        function showToast(htmlMsg, durationMs = 3000) {
+            const toast = document.createElement('div');
+            toast.innerHTML = htmlMsg;
+            toast.style.cssText = "position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: #2c3e50; color: white; padding: 15px 25px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 3000; font-family: sans-serif; opacity: 0; transition: all 0.3s ease; text-align: center;";
+            document.body.appendChild(toast);
+            
+            setTimeout(() => { toast.style.transform = "translateX(-50%) translateY(0)"; toast.style.opacity = "1"; }, 10);
+            setTimeout(() => {
+                toast.style.transform = "translateX(-50%) translateY(100px)"; toast.style.opacity = "0";
+                setTimeout(() => toast.remove(), 300);
+            }, durationMs);
+        }
+
+        async function loadTemplate() {
+            try {
+                const response = await fetch('template.html');
+                const text = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                
+                document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+                document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+            } catch (err) {
+                console.error("Error loading template:", err);
+            }
+        }
+
+        async function checkImage(folderPath, imageNameStr) {
+            let imgData = { avif: null, fallback: null };
+            const baseName = imageNameStr || 'image'; 
+            
+            try {
+                const resAvif = await fetch(`${folderPath}/${baseName}.avif`, { method: 'HEAD' });
+                if (resAvif.ok) imgData.avif = `${folderPath}/${baseName}.avif`;
+            } catch (e) {}
+
+            const extensions = ['jpg', 'jpeg', 'png'];
+            for (let ext of extensions) {
+                const imgPath = `${folderPath}/${baseName}.${ext}`;
+                try {
+                    const res = await fetch(imgPath, { method: 'HEAD' });
+                    if (res.ok) { imgData.fallback = imgPath; break; }
+                } catch (e) {}
+            }
+            if (imgData.avif || imgData.fallback) return imgData;
+            return null;
+        }
+
+        async function loadSections() {
+            try {
+                const res = await fetch('/api/menu/sections');
+                globalSections = await res.json();
+            } catch(e) {
+                globalSections = [{id: "default", name: "Nos Plats"}];
+            }
+        }
+
+        async function saveSections() {
+            try {
+                await fetch('/api/admin/menu/sections', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sections: globalSections })
+                });
+            } catch (e) {
+                console.error("Erreur lors de la sauvegarde des sections", e);
+            }
+        }
+
+        function populateSectionDropdown() {
+            const select = document.getElementById('plate-section');
+            select.innerHTML = '';
+            globalSections.forEach(sec => {
+                const opt = document.createElement('option');
+                opt.value = sec.id;
+                opt.textContent = sec.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function createPlateCard(plateId, plateData, validImg) {
+            const card = document.createElement('div');
+            card.className = 'plate-card';
+            
+            // On tag le plat pour savoir s'il est commandable (s'il a un prix)
+            card.dataset.hasPrice = (plateData.Price && plateData.Price.trim() !== '') ? "true" : "false";
+            
+            let adminHtml = '';
+            if (globalIsAdmin) {
+                adminHtml = `
+                <div class="plate-controls" style="position: absolute; top: 10px; right: 10px; display: flex; gap: 5px; z-index: 5;">
+                    <button class="edit-plate-btn" style="background: white; border: 1px solid #ccc; cursor: pointer; padding: 5px; border-radius: 4px; font-size: 16px;">✏️</button>
+                    <button class="delete-plate-btn" style="background: white; border: 1px solid #ccc; cursor: pointer; padding: 5px; border-radius: 4px; font-size: 16px;">🗑️</button>
+                </div>`;
+            }
+
+            let imgHtml = '';
+            if (validImg) {
+                const ts = new Date().getTime();
+                imgHtml = `
+                <picture style="display:block; width:100%;">
+                    ${validImg.avif ? `<source srcset="${validImg.avif}?t=${ts}" type="image/avif">` : ''}
+                    <img src="${validImg.fallback || validImg.avif}?t=${ts}" class="plate-image" alt="${plateData.Name || 'Plat'}" width="300" height="200">
+                </picture>`;
+            }
+
+            card.innerHTML = `
+                ${adminHtml}
+                ${imgHtml}
+                <div class="plate-info">
+                    <div style="display:flex; justify-content:space-between;">
+                        <h3 class="plate-name">${plateData.Name || 'Plat sans nom'}</h3>
+                        <span class="plate-price">${plateData.Price || ''}</span>
+                    </div>
+                    <p>${plateData.Description || 'Aucune description disponible.'}</p>
+                </div>
+            `;
+
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('.plate-controls')) return;
+                
+                if (isCCMode) {
+                    if (card.dataset.hasPrice === "true") {
+                        animateFlyToCart(e, plateId, plateData); 
+                    }
+                } else {
+                    openPlateViewModal(plateId, plateData, validImg);
+                }
+            });
+
+            if (globalIsAdmin) {
+                card.querySelector('.edit-plate-btn').addEventListener('click', (e) => {
+                    e.stopPropagation(); 
+                    openPlateModal(plateId, plateData.Name, plateData.Price, plateData.Description, plateData.Section);
+                });
+                card.querySelector('.delete-plate-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deletePlate(plateId);
+                });
+            }
+
+            return card;
+        }
+
+        async function loadMenu() {
+            document.getElementById('loading-indicator').style.display = 'block';
+            const mainContainer = document.getElementById('menu-content');
+            mainContainer.innerHTML = ''; 
+            
+            await loadSections();
+            
+            const validSectionIds = globalSections.map(s => s.id);
+            globalSections.forEach(section => {
+                const sectionDiv = document.createElement('div');
+                sectionDiv.className = 'menu-section';
+                sectionDiv.id = `section-container-${section.id}`;
+                if (!globalIsAdmin) sectionDiv.style.display = 'none';
+
+                let adminSectionControls = '';
+                if (globalIsAdmin) {
+                    adminSectionControls = `
+                        <div style="display:flex; gap:10px;">
+                            <button class="edit-sec-btn" style="background:none; border:none; cursor:pointer; font-size:1.4rem;">✏️</button>
+                            <button class="delete-sec-btn" style="background:none; border:none; cursor:pointer; font-size:1.4rem;">🗑️</button>
+                        </div>
+                    `;
+                }
+
+                sectionDiv.innerHTML = `
+                    <div class="menu-section-title">
+                        <h2>${section.name}</h2>
+                        ${adminSectionControls}
+                    </div>
+                    <div class="menu-container" id="grid-${section.id}">
+                        ${globalIsAdmin ? "<p class='empty-msg' style='color:#7f8c8d; font-style:italic;'>Section vide.</p>" : ""}
+                    </div>
+                `;
+                mainContainer.appendChild(sectionDiv);
+                
+                if (globalIsAdmin) {
+                    sectionDiv.querySelector('.edit-sec-btn').addEventListener('click', () => openSectionModal(section.id, section.name));
+                    sectionDiv.querySelector('.delete-sec-btn').addEventListener('click', () => deleteSection(section.id));
+                }
+            });
+
+            let platesToLoad = [];
+            try {
+                const resPlates = await fetch('/api/menu/plates');
+                if (resPlates.ok) {
+                    const dataPlates = await resPlates.json();
+                    platesToLoad = dataPlates.map(p => typeof p === 'object' ? p.id : p);
+                } else {
+                    throw new Error("API non disponible");
+                }
+            } catch (err) {
+                let foundAll = false;
+                let currentId = 1;
+                while (!foundAll && currentId < 200) {
+                    const checkRes = await fetch(`assets/menu/plate${currentId}/info.txt`, { method: 'HEAD' });
+                    if (checkRes.ok) {
+                        platesToLoad.push(currentId);
+                        currentId++;
+                    } else {
+                        const checkNext = await fetch(`assets/menu/plate${currentId + 1}/info.txt`, { method: 'HEAD' });
+                        if (!checkNext.ok) { foundAll = true; } else { currentId++; }
+                    }
+                }
+            }
+
+            let platesCount = 0;
+            for (const plateId of platesToLoad) {
+                const folder = `assets/menu/plate${plateId}`;
+                try {
+                    const infoRes = await fetch(`${folder}/info.txt`);
+                    if (!infoRes.ok) continue;
+
+                    const text = await infoRes.text();
+                    const data = {};
+                    text.split('\n').forEach(line => {
+                        const idx = line.indexOf(':');
+                        if (idx > -1) {
+                            const key = line.substring(0, idx).trim();
+                            const val = line.substring(idx + 1).trim();
+                            data[key] = val;
+                        }
+                    });
+
+                    const validImg = await checkImage(folder, data.Image);
+                    
+                    if (!data.Section || !validSectionIds.includes(data.Section)) {
+                        data.Section = globalSections.length > 0 ? globalSections[0].id : 'default';
+                    }
+
+                    const secDiv = document.getElementById(`section-container-${data.Section}`);
+                    if (secDiv) secDiv.style.display = 'block';
+
+                    const grid = document.getElementById(`grid-${data.Section}`);
+                    if (grid) {
+                        const emptyMsg = grid.querySelector('.empty-msg');
+                        if (emptyMsg) emptyMsg.remove();
+                        
+                        const card = createPlateCard(plateId, data, validImg);
+                        
+                        // Si on est déjà en mode C&C, on cache les plats non commandables dès le chargement
+                        if (isCCMode && card.dataset.hasPrice === "false") {
+                            card.style.display = 'none';
+                        }
+                        
+                        grid.appendChild(card);
+                    }
+                    platesCount++;
+                } catch (err) {}
+            }
+
+            if (platesCount === 0 && globalSections.length === 0) {
+                mainContainer.innerHTML = "<p style='text-align:center;'>Notre menu est actuellement en cours de mise à jour. Revenez nous voir bientôt !</p>";
+            }
+
+            document.getElementById('loading-indicator').style.display = 'none';
+        }
+
+        function openPlateViewModal(plateId, plateData, validImg) {
+            document.getElementById('view-plate-name').textContent = plateData.Name || 'Plat sans nom';
+            document.getElementById('view-plate-price').textContent = plateData.Price || '';
+            document.getElementById('view-plate-desc').textContent = plateData.Description || 'Aucune description disponible.';
+
+            const imgContainer = document.getElementById('plate-view-img-container');
+            imgContainer.innerHTML = '';
+            
+            if (validImg) {
+                const ts = new Date().getTime();
+                imgContainer.innerHTML = `
+                <picture style="display:block; width:100%;">
+                    ${validImg.avif ? `<source srcset="${validImg.avif}?t=${ts}" type="image/avif">` : ''}
+                    <img src="${validImg.fallback || validImg.avif}?t=${ts}" class="plate-view-image" alt="${plateData.Name || 'Plat'}">
+                </picture>`;
+            }
+
+            document.getElementById('plate-view-modal').style.display = 'flex';
+        }
+
+        function closePlateViewModal() {
+            document.getElementById('plate-view-modal').style.display = 'none';
+        }
+
+        document.getElementById('close-view-btn').addEventListener('click', closePlateViewModal);
+        
+        window.addEventListener('click', (e) => {
+            if (e.target.id === 'plate-view-modal') closePlateViewModal();
+            if (e.target.id === 'cart-modal') closeCartModal();
+            if (e.target.id === 'plate-modal') closePlateModal();
+            if (e.target.id === 'section-modal') closeSectionModal();
+        });
+
+        // --- Gestion des Modales Administrateur ---
+
+        function openPlateModal(id = null, name = '', price = '', desc = '', sectionId = '') {
+            populateSectionDropdown();
+            document.getElementById('plate-id').value = id || '';
+            document.getElementById('plate-name').value = name || '';
+            document.getElementById('plate-price').value = price || '';
+            document.getElementById('plate-desc').value = desc || '';
+            document.getElementById('plate-section').value = sectionId || (globalSections.length > 0 ? globalSections[0].id : '');
+            document.getElementById('plate-image').value = ''; 
+            document.getElementById('modal-title').textContent = id ? 'Modifier le Plat' : 'Créer un Plat';
+            document.getElementById('plate-modal').style.display = 'flex';
+        }
+
+        function closePlateModal() { document.getElementById('plate-modal').style.display = 'none'; }
+
+        function openSectionModal(id = null, name = '') {
+            document.getElementById('section-id').value = id || '';
+            document.getElementById('section-name').value = name || '';
+            document.getElementById('section-modal-title').textContent = id ? 'Modifier la Section' : 'Créer une Section';
+            document.getElementById('section-modal').style.display = 'flex';
+        }
+
+        function closeSectionModal() { document.getElementById('section-modal').style.display = 'none'; }
+
+        // --- Écouteurs d'événements Administrateur ---
+
+        document.getElementById('create-plate-btn').addEventListener('click', () => openPlateModal());
+        document.getElementById('create-section-btn').addEventListener('click', () => openSectionModal());
+        document.getElementById('modal-cancel').addEventListener('click', closePlateModal);
+        document.getElementById('modal-sec-cancel').addEventListener('click', closeSectionModal);
+
+        document.getElementById('modal-sec-save').addEventListener('click', async () => {
+            const id = document.getElementById('section-id').value;
+            const name = document.getElementById('section-name').value.trim();
+            if (!name) return alert("Le nom de la section est obligatoire !");
+
+            if (id) {
+                const sec = globalSections.find(s => s.id === id);
+                if(sec) sec.name = name;
+            } else {
+                globalSections.push({ id: 'sec_' + Date.now(), name });
+            }
+            
+            await saveSections();
+            closeSectionModal();
+            loadMenu();
+        });
+
+        async function deleteSection(id) {
+            if (!confirm("Êtes-vous sûr de vouloir supprimer cette section ? Les plats à l'intérieur seront déplacés vers une autre section disponible.")) return;
+            
+            globalSections = globalSections.filter(s => s.id !== id);
+            if(globalSections.length === 0) {
+                globalSections.push({id: "default", name: "Nos Plats"});
+            }
+            await saveSections();
+            loadMenu();
+        }
+
+        document.getElementById('modal-save').addEventListener('click', async () => {
+            const id = document.getElementById('plate-id').value;
+            const name = document.getElementById('plate-name').value.trim();
+            const price = document.getElementById('plate-price').value.trim();
+            const desc = document.getElementById('plate-desc').value.trim();
+            const sectionId = document.getElementById('plate-section').value;
+            const imgInput = document.getElementById('plate-image');
+
+            // Le prix n'est plus obligatoire
+            if (!name) {
+                alert("Le Nom est obligatoire !");
+                return;
+            }
+
+            let base64Image = null;
+            if (imgInput.files.length > 0) {
+                const file = imgInput.files[0];
+                base64Image = await new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            try {
+                const res = await fetch('/api/admin/menu/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, name, price, description: desc, sectionId, image: base64Image })
+                });
+                if (res.ok) {
+                    closePlateModal();
+                    loadMenu(); 
+                } else {
+                    alert("Échec de l'enregistrement du plat.");
+                }
+            } catch (e) { 
+                console.error(e); 
+            }
+        });
+
+        async function deletePlate(id) {
+            if (!confirm("Êtes-vous sûr de vouloir supprimer définitivement ce plat ?")) return;
+            try {
+                const res = await fetch('/api/admin/menu/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+                if (res.ok) {
+                    loadMenu();
+                } else {
+                    alert("Échec de la suppression du plat.");
+                }
+            } catch (e) { 
+                console.error(e); 
+            }
+        }
+
+        async function init() {
+            await loadTemplate();
+            try {
+                const res = await fetch('/api/admin/status');
+                const data = await res.json();
+                globalIsAdmin = !!data.isAdmin;
+                
+                if (globalIsAdmin) {
+                    document.getElementById('create-plate-btn').style.display = 'inline-block';
+                    document.getElementById('create-section-btn').style.display = 'inline-block';
+                }
+            } catch(e) {}
+
+            // --- VÉRIFICATION DU STATUT DU CLICK & COLLECT ---
+            try {
+                const ccRes = await fetch('/api/click-collect/status');
+                const ccData = await ccRes.json();
+                if (ccData.enabled) {
+                    document.getElementById('cc-mode-wrapper').style.display = 'block';
+                }
+            } catch (e) {
+                console.error("Erreur vérification du statut Click & Collect", e);
+            }
+            
+            const n = new Date();
+            const todayStr = `${String(n.getDate()).padStart(2,'0')}/${String(n.getMonth()+1).padStart(2,'0')}/${n.getFullYear()}`;
+            document.getElementById('cc-date').value = todayStr;
+            document.getElementById('cc-time').value = ''; 
+            
+            await fetchSchedule();
+            checkDateHours(); 
+            
+            checkPaymentStatus(); 
+            updateCartUI(); 
+            loadMenu();
+        }
+
+        init();
+    </script>
+</body>
+</html>

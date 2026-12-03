@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        /* Les styles du body ont été supprimés pour utiliser ceux de main.css */
+
+        .login-container { 
+            text-align: center; 
+            padding: 60px 40px; 
+            background: white; 
+            max-width: 450px; 
+            margin: 100px auto; 
+            border-radius: 12px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* Ajustements spécifiques pour les petits écrans de téléphone */
+        @media (max-width: 480px) {
+            .login-container {
+                margin: 40px auto; /* Remonte la boîte plus haut */
+                padding: 40px 20px; /* Réduit l'espace vide à l'intérieur */
+            }
+        }
+
+        .login-container h1 { 
+            color: #2c3e50; 
+            font-size: 1.8rem; 
+            margin-bottom: 10px; 
+        }
+
+        .login-container p {
+            color: #7f8c8d;
+            margin-bottom: 25px;
+        }
+
+        #adminCode { 
+            width: 100%; 
+            padding: 15px; 
+            border: 2px solid #ddd; 
+            border-radius: 6px; 
+            margin-bottom: 20px; 
+            box-sizing: border-box; 
+            font-size: 1.5rem;
+            text-align: center;
+            letter-spacing: 5px;
+            font-weight: bold;
+        }
+        #adminCode:focus { outline: none; border-color: #f39c12; }
+
+        #status-message { 
+            margin-bottom: 15px; 
+            font-weight: bold; 
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .msg-info { background: #e8f4f8; color: #2980b9; border: 1px solid #bce8f1; display: block !important; }
+        .msg-error { background: #fdf2f2; color: #e74c3c; border: 1px solid #f5c6cb; display: block !important; }
+        .msg-success { background: #eafaf1; color: #27ae60; border: 1px solid #c3e6cb; display: block !important; }
+
+        .btn-login {
+            border: none; cursor: pointer; width: 100%; padding: 12px; 
+            background: #f39c12; color: white; font-weight: bold; 
+            font-size: 1.1rem; border-radius: 5px; transition: background 0.3s;
+        }
+        .btn-login:hover:not(:disabled) { background: #d35400; }
+        .btn-login:disabled { background: #bdc3c7; cursor: not-allowed; }
+        
+        .btn-send { background: #2980b9; }
+        .btn-send:hover:not(:disabled) { background: #1c5982; }
+        
+        .btn-resend { background: #7f8c8d; margin-top: 10px; font-size: 0.95rem; }
+        .btn-resend:hover:not(:disabled) { background: #636e72; }
+
+        .captcha-box { margin-bottom: 20px; padding: 15px; background: #f9f9f9; border-radius: 6px; border: 1px solid #eee; }
+        .captcha-box img { cursor: pointer; border: 1px solid #ccc; border-radius: 4px; display: block; margin: 0 auto 10px; max-width: 100%; height: auto; } /* Ajout max-width pour éviter les débordements */
+        .captcha-input {
+            width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;
+            text-align: center; text-transform: uppercase; font-weight: bold; letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="header-placeholder"></div>
+
+<main class="login-container">
+    <h1>Zone Sécurisée</h1>
+    
+    <div id="status-message"></div>
+
+    <div id="step-request">
+        <p>Afin de recevoir votre code par email, veuillez confirmer que vous êtes humain :</p>
+        
+        <div class="captcha-box">
+            <img id="captcha-img" src="/api/admin/captcha" onclick="refreshCaptcha()" title="Cliquez pour changer d'image">
+            <input type="text" id="captchaInput" class="captcha-input" placeholder="Entrez les 5 lettres/chiffres" maxlength="5" autocomplete="off">
+        </div>
+
+        <button id="reqBtn" onclick="requestCode()" class="btn-login btn-send">✉️ Envoyer le code</button>
+    </div>
+    
+    <div id="step-verify" style="display: none;">
+        <input type="text" id="adminCode" placeholder="000000" maxlength="6" autocomplete="off">
+        <button id="submitBtn" onclick="submitLogin()" class="btn-login">Vérifier le code</button>
+        <button id="resendBtn" onclick="showRequestStep()" class="btn-login btn-resend">🔄 Renvoyer le code</button>
+    </div>
+</main>
+
+<div id="footer-placeholder"></div>
+
+<script>
+    const statusBox = document.getElementById('status-message');
+    const inputCode = document.getElementById('adminCode');
+    const captchaInput = document.getElementById('captchaInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const reqBtn = document.getElementById('reqBtn');
+    const resendBtn = document.getElementById('resendBtn');
+    const stepRequest = document.getElementById('step-request');
+    const stepVerify = document.getElementById('step-verify');
+
+    let timerInterval = null;
+
+    function setStatus(text, type) {
+        statusBox.className = '';
+        statusBox.classList.add(`msg-${type}`);
+        statusBox.innerText = text;
+    }
+
+    function refreshCaptcha() {
+        document.getElementById('captcha-img').src = '/api/admin/captcha?' + Date.now();
+        captchaInput.value = '';
+    }
+
+    inputCode.addEventListener('input', function(e) {
+        this.value = this.value.replace(/[^0-9]/g, '');
+    });
+
+    function startButtonTimer(button, defaultText, seconds) {
+        if(timerInterval) clearInterval(timerInterval);
+        button.disabled = true;
+        let timeLeft = seconds;
+        button.innerText = `${defaultText} (${timeLeft}s)`;
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                button.disabled = false;
+                button.innerText = defaultText;
+            } else {
+                button.innerText = `${defaultText} (${timeLeft}s)`;
+            }
+        }, 1000);
+    }
+
+    function showRequestStep() {
+        stepVerify.style.display = 'none';
+        stepRequest.style.display = 'block';
+        refreshCaptcha();
+        captchaInput.focus();
+    }
+
+    async function requestCode() {
+        const captchaVal = captchaInput.value.trim();
+        if (captchaVal.length !== 5) {
+            setStatus("⚠️ Le CAPTCHA doit contenir 5 caractères.", 'error');
+            return;
+        }
+
+        reqBtn.disabled = true;
+        setStatus("⏳ Vérification et envoi en cours...", 'info');
+
+        try {
+            const res = await fetch('/api/admin/request-code', { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ captcha: captchaVal })
+            });
+            const data = await res.json();
+
+            if (res.ok && data.success) {
+                setStatus("✅ " + data.message, 'success');
+                stepRequest.style.display = 'none';
+                stepVerify.style.display = 'block';
+                inputCode.value = '';
+                inputCode.disabled = false;
+                inputCode.focus();
+                
+                startButtonTimer(resendBtn, "🔄 Renvoyer le code", 30);
+                submitBtn.disabled = false;
+            } else {
+                setStatus("⚠️ " + data.message, 'error');
+                refreshCaptcha();
+                
+                if (data.emailCooldown) {
+                    startButtonTimer(reqBtn, "✉️ Envoyer le code", data.emailCooldown);
+                } else if (data.globalCooldown) {
+                    lockSystem(data.globalCooldown);
+                } else {
+                    reqBtn.disabled = false;
+                }
+            }
+        } catch(err) {
+            setStatus("❌ Erreur de communication avec le serveur.", 'error');
+            reqBtn.disabled = false;
+        }
+    }
+
+    function lockSystem(seconds) {
+        inputCode.disabled = true;
+        resendBtn.disabled = true;
+        reqBtn.disabled = true;
+        
+        if (stepVerify.style.display === 'block') {
+            startButtonTimer(submitBtn, "Vérifier le code", seconds);
+        } else {
+            startButtonTimer(reqBtn, "✉️ Envoyer le code", seconds);
+        }
+        setStatus("🛑 Système bloqué. Trop de tentatives de l'IP.", 'error');
+    }
+
+    async function submitLogin() {
+        const code = inputCode.value.trim();
+        if (code.length !== 6) {
+            setStatus("⚠️ Le code doit contenir exactement 6 chiffres.", 'error');
+            return;
+        }
+
+        submitBtn.disabled = true;
+        inputCode.disabled = true;
+
+        try {
+            const res = await fetch('/api/admin/login', {
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ code })
+            });
+            const data = await res.json();
+
+            if (res.ok && data.success) {
+                setStatus("✅ Connexion réussie ! Redirection...", 'success');
+                window.location.href = '/admin';
+            } else {
+                setStatus("❌ " + data.message, 'error');
+                
+                if (data.globalCooldown) {
+                    lockSystem(data.globalCooldown);
+                } else {
+                    inputCode.disabled = false;
+                    submitBtn.disabled = false;
+                    inputCode.value = '';
+                    inputCode.focus();
+                }
+            }
+        } catch(err) {
+            setStatus("❌ Erreur lors de la vérification.", 'error');
+            inputCode.disabled = false;
+            submitBtn.disabled = false;
+        }
+    }
+
+    async function loadTemplate(){
+        try {
+            const res = await fetch('template.html');
+            const text = await res.text();
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(text,'text/html');
+            document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+            document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+        } catch(e) {}
+    }
+
+    window.onload = () => {
+        loadTemplate();
+        inputCode.addEventListener('keypress', function(e){
+            if (e.key === 'Enter') submitLogin();
+        });
+        captchaInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') requestCode();
+        });
+    };
+</script>
+
+</body>
+</html>

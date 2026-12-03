@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        .reservation-form { background: white; padding: 2.5rem; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 500px; box-sizing: border-box; }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: bold; color: #2c3e50; }
+        .form-group input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 1rem; transition: border-color 0.3s; }
+        .form-group input:focus { border-color: #2980b9; outline: none; }
+        .form-group input:invalid:not(:placeholder-shown) { border-color: #e74c3c; }
+        
+        /* Styles pour la case à cocher RGPD */
+        .checkbox-group { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 1.5rem; }
+        .checkbox-group input[type="checkbox"] { width: auto; margin-top: 4px; transform: scale(1.2); cursor: pointer; }
+        .checkbox-group label { font-weight: normal; font-size: 0.9rem; color: #555; line-height: 1.4; margin: 0; cursor: pointer; }
+
+        .submit-btn { background: #f39c12; color: white; padding: 14px 20px; border: none; border-radius: 5px; font-size: 1.1rem; font-weight: bold; width: 100%; cursor: pointer; transition: background 0.3s; margin-top: 10px; }
+        .submit-btn:hover { background: #e67e22; }
+        .row { display: flex; gap: 15px; }
+        .row .form-group { flex: 1; }
+        
+        #hours-hint { display: block; margin-top: 8px; font-size: 0.9rem; min-height: 20px; transition: color 0.3s; }
+    </style>
+</head>
+<body>
+    <div id="header-placeholder"></div>
+
+    <main style="flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 3rem 20px;">
+        <h1 style="color: #2c3e50; margin-bottom: 2rem; text-align: center;">Réserver une Table</h1>
+        
+        <form id="reservationForm" class="reservation-form">
+            <div class="form-group">
+                <label>Nom de famille</label>
+                <input type="text" id="lastName" required placeholder="ex: Durand">
+            </div>
+
+            <div class="form-group">
+                <label>Adresse E-mail</label>
+                <input type="email" id="email" required placeholder="ex: exemple@email.com">
+            </div>
+            
+            <div class="form-group">
+                <label>Nombre de personnes</label>
+                <input type="number" id="partySize" min="1" max="50" required placeholder="ex: 4">
+            </div>
+            
+            <div class="form-group">
+                <label>Numéro de téléphone (Optionnel)</label>
+                <input type="tel" id="phone" pattern="[0-9\s+]{8,15}" placeholder="06 12 34 56 78">
+            </div>
+            
+            <div class="row">
+                <div class="form-group">
+                    <label>Date (JJ/MM)</label>
+                    <input type="text" id="date" required pattern="(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])" placeholder="JJ/MM" maxlength="5" oninput="formatDate(this, event)">
+                </div>
+                <div class="form-group">
+                    <label>Heure (HH:MM)</label>
+                    <input type="text" id="time" required pattern="([01]\d|2[0-3]):([0-5]\d)" placeholder="19:30" maxlength="5" oninput="formatTime(this, event)">
+                </div>
+            </div>
+            
+            <!-- Zone d'indication dynamique des horaires -->
+            <div id="hours-hint"></div>
+
+            <div class="checkbox-group" style="margin-top: 15px;">
+                <input type="checkbox" id="marketingConsent">
+                <label for="marketingConsent">J'accepte de partager mon adresse e-mail à des fins promotionnelles pour recevoir des offres de Bibani Pizza.</label>
+            </div>
+            
+            <button type="submit" class="submit-btn">Confirmer la Réservation</button>
+        </form>
+    </main>
+
+    <div id="footer-placeholder"></div>
+
+    <script>
+        let restaurantSchedule = { weekly: {}, special: {} };
+
+        // 1. Outils de formatage de l'entrée utilisateur
+        function formatTime(i, e) {
+            if (e.inputType !== 'deleteContentBackward' && i.value.length === 2) i.value += ':';
+        }
+        function formatDate(i, e) {
+            if (e.inputType !== 'deleteContentBackward' && i.value.length === 2) i.value += '/';
+            
+            // Lancer la vérification des horaires dès que la date fait 5 caractères
+            if (i.value.length === 5) {
+                checkDateHours();
+            } else {
+                document.getElementById('hours-hint').innerHTML = "";
+            }
+        }
+
+        // 2. Logique de récupération et d'affichage des horaires en temps réel
+        async function fetchSchedule() {
+            try {
+                const res = await fetch('/api/admin/schedule');
+                if (res.ok) {
+                    restaurantSchedule = await res.json();
+                }
+            } catch (e) {
+                console.error("Erreur de récupération des horaires :", e);
+            }
+        }
+
+        function parseTimeSlots(data) {
+            if (!data || data.length === 0) return "Fermé";
+            
+            // Rétrocompatibilité ancien format
+            if (data.length === 48 && typeof data[0] === 'boolean') {
+                let ranges = [];
+                let start = null;
+                for (let i = 0; i <= 48; i++) {
+                    if (data[i]) {
+                        if (start === null) start = i;
+                    } else {
+                        if (start !== null) {
+                            ranges.push(formatTimeSlot(start) + " - " + formatTimeSlot(i));
+                            start = null;
+                        }
+                    }
+                }
+                return ranges.length > 0 ? ranges.join(', ') : "Fermé";
+            }
+
+            // Nouveau format précis
+            if (Array.isArray(data) && data[0] && typeof data[0] === 'object') {
+                let ranges = data.filter(r => r.start && r.end).map(r => `${r.start} - ${r.end}`);
+                return ranges.length > 0 ? ranges.join(', ') : "Fermé";
+            }
+            
+            return "Fermé";
+        }
+
+        function formatTimeSlot(slotIndex) {
+            const hh = Math.floor(slotIndex / 2);
+            const mm = (slotIndex % 2 === 1) ? "30" : "00";
+            return `${hh.toString().padStart(2, '0')}h${mm}`;
+        }
+
+        function checkDateHours() {
+            const dateInput = document.getElementById('date').value;
+            const hintEl = document.getElementById('hours-hint');
+            
+            // Vérification basique du format de la date
+            if (!/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])$/.test(dateInput)) return;
+
+            const currentYear = new Date().getFullYear(); 
+            const fullDate = `${dateInput}/${currentYear}`;
+            
+            const [dd, mm] = dateInput.split('/').map(Number);
+            const dateObj = new Date(currentYear, mm - 1, dd);
+            const dayOfWeek = dateObj.getDay();
+
+            let slotsData = null;
+            
+            // Vérifie d'abord si c'est un jour spécial/férié
+            if (restaurantSchedule.special && restaurantSchedule.special[fullDate]) {
+                slotsData = restaurantSchedule.special[fullDate];
+            } 
+            // Sinon, prend l'horaire de la semaine classique
+            else if (restaurantSchedule.weekly && restaurantSchedule.weekly[dayOfWeek]) {
+                slotsData = restaurantSchedule.weekly[dayOfWeek];
+            }
+
+            const formatted = parseTimeSlots(slotsData);
+            
+            if (formatted === "Fermé") {
+                hintEl.innerHTML = `<strong>Attention :</strong> Le restaurant est fermé ce jour-là.`;
+                hintEl.style.color = "#e74c3c"; // Rouge
+            } else {
+                hintEl.innerHTML = `<strong>Horaires d'ouverture ce jour :</strong> ${formatted}`;
+                hintEl.style.color = "#27ae60"; // Vert
+            }
+        }
+
+        // 3. Soumission du formulaire
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            const formData = {
+                lastName: document.getElementById('lastName').value,
+                email: document.getElementById('email').value,
+                partySize: document.getElementById('partySize').value,
+                phone: document.getElementById('phone').value,
+                date: document.getElementById('date').value,
+                time: document.getElementById('time').value,
+                marketingConsent: document.getElementById('marketingConsent').checked
+            };
+
+            try {
+                const response = await fetch('/api/reserve', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert(result.message);
+                    event.target.reset();
+                    document.getElementById('hours-hint').innerHTML = "";
+                } else {
+                    // Si l'utilisateur a essayé de forcer une heure où c'est fermé
+                    alert("Erreur : " + result.message);
+                }
+            } catch (error) {
+                alert("Impossible de se connecter au serveur.");
+            }
+        }
+
+        async function loadTemplate() {
+            try {
+                const response = await fetch('template.html');
+                const text = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+                document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+            } catch (err) {
+                console.error("Erreur de chargement du template:", err);
+            }
+        }
+
+        document.getElementById('reservationForm').addEventListener('submit', handleFormSubmit);
+        
+        // Initialisation
+        loadTemplate();
+        fetchSchedule();
+    </script>
+</body>
+</html>

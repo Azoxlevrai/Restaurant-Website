@@ -1,0 +1,38 @@
+<template id="header-template">
+    <nav>
+        <div><a href="/" class="logo" style="text-decoration: none;"><nom-resto></nom-resto></a></div>
+        <ul class="nav-links">
+            <li><a href="/">Accueil</a></li>
+            <li><a href="menu">Menu</a></li>
+            <li><a href="contact">Contact</a></li>
+            <li><a href="galerie">Galerie</a></li>
+            <li><a href="reservations" class="btn-reserve">Réserver une table</a></li>
+        </ul>
+    </nav>
+</template>
+
+<template id="footer-template">
+    <footer>
+        <p>&copy; 2026 <nom-resto></nom-resto>. <adresse-resto></adresse-resto></p>
+        
+        <div class="footer-btns" style="margin-top: 10px; display: flex; justify-content: center; gap: 15px;">
+            <a href="admin" class="footer-subtle-link">Espace Pro</a>
+            <a href="mentions-legales" class="footer-subtle-link">Mentions Légales</a>
+            <a href="politique-confidentialite" class="footer-subtle-link">Politique de confidentialité</a>
+            <a href="cookie" class="footer-subtle-link">Cookies</a>
+        </div>
+
+        <style>
+            .footer-subtle-link {
+                font-size: 0.75rem;
+                /* Inherits or slightly lightens the existing footer text color */
+                color: rgba(255, 255, 255, 0.6); 
+                text-decoration: underline;
+                transition: color 0.3s ease;
+            }
+            .footer-subtle-link:hover {
+                color: #f39c12; /* Changes to theme color only on hover */
+            }
+        </style>
+    </footer>
+</template>

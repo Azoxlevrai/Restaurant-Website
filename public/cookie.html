@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        body {
+            background-color: #fdfaf5;
+        }
+        .legal-container {
+            max-width: 800px;
+            margin: 4rem auto;
+            padding: 3rem;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            line-height: 1.6;
+            color: #2c3e50;
+            position: relative;
+        }
+        .legal-container h1 {
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            border-bottom: 2px solid #f39c12;
+            padding-bottom: 10px;
+        }
+        .legal-container h2 {
+            font-size: 1.5rem;
+            color: #f39c12;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+        }
+        .legal-container p, .legal-container ul {
+            font-size: 1.05rem;
+            margin-bottom: 1rem;
+        }
+        .legal-container ul {
+            padding-left: 20px;
+        }
+        .legal-container li {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header-placeholder"></div>
+
+    <main style="flex: 1;">
+        <section class="legal-container">
+            <h1>Politique d'utilisation des Cookies</h1>
+            
+            <div id="cookie-content">
+                <h2>1. Qu'est-ce qu'un cookie ?</h2>
+                <p>Un cookie est un petit fichier texte déposé sur votre ordinateur, votre smartphone ou votre tablette lors de la visite d'un site web. Il a pour but de collecter des informations relatives à votre navigation et de vous adresser des services personnalisés.</p>
+
+                <h2>2. Les cookies que nous utilisons</h2>
+                <p>Actuellement, notre site <strong>Bibani Pizza</strong> utilise principalement des cookies techniques strictement nécessaires à son bon fonctionnement :</p>
+                <ul>
+                    <li><strong>Cookies de session :</strong> Ces cookies sont indispensables pour vous permettre de naviguer sur le site et d'utiliser ses fonctionnalités (par exemple, pour maintenir la connexion sécurisée des administrateurs du restaurant à leur tableau de bord).</li>
+                    <li><strong>Cookies de préférences :</strong> Ces cookies permettent de retenir vos choix (comme l'acceptation ou le refus du bandeau de cookies, lorsque celui-ci est activé).</li>
+                </ul>
+                <p><em>Note : Notre site n'utilise actuellement pas de cookies de traçage publicitaire intrusifs ou de revente de données.</em></p>
+
+                <h2>3. Consentement</h2>
+                <p>Les cookies strictement nécessaires au fonctionnement du site ne requièrent pas votre consentement. Pour tous les autres types de cookies éventuels (mesure d'audience, réseaux sociaux), votre consentement explicite sera toujours demandé via un bandeau informatif lors de votre première visite.</p>
+
+                <h2>4. Comment gérer vos cookies ?</h2>
+                <p>Vous pouvez à tout moment configurer votre navigateur pour accepter ou refuser les cookies. La configuration de chaque navigateur est différente. Elle est décrite dans le menu d'aide de votre navigateur, qui vous permettra de savoir de quelle manière modifier vos souhaits en matière de cookies :</p>
+                <ul>
+                    <li><strong>Google Chrome :</strong> Outils > Paramètres > Confidentialité et sécurité > Cookies et autres données des sites.</li>
+                    <li><strong>Safari :</strong> Préférences > Confidentialité > Bloquer tous les cookies.</li>
+                    <li><strong>Firefox :</strong> Préférences > Vie privée et sécurité > Cookies et données de sites.</li>
+                </ul>
+                <p>Pour plus d'informations sur les cookies, vous pouvez consulter le site de la CNIL : <a href="https://www.cnil.fr" target="_blank" style="color: #2980b9;">www.cnil.fr</a>.</p>
+            </div>
+        </section>
+    </main>
+
+    <div id="footer-placeholder"></div>
+
+    <script>
+        async function loadTemplate() {
+            try {
+                const response = await fetch('template.html');
+                const text = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                
+                document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+                document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+            } catch (err) {
+                console.error("Error loading template:", err);
+            }
+        }
+
+        window.onload = () => {
+            loadTemplate();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        body {
+            background-color: #fdfaf5;
+        }
+        .legal-container {
+            max-width: 800px;
+            margin: 4rem auto;
+            padding: 3rem;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            line-height: 1.6;
+            color: #2c3e50;
+            position: relative;
+        }
+        .legal-container h1 {
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            border-bottom: 2px solid #f39c12;
+            padding-bottom: 10px;
+        }
+        .legal-container h2 {
+            font-size: 1.5rem;
+            color: #f39c12;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* Edit Buttons Styling */
+        .edit-btn {
+            display: none;
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background-color: #34495e;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 10;
+            transition: background 0.3s;
+        }
+        .edit-btn:hover { background-color: #2c3e50; }
+        .edit-btn.save-mode { background-color: #27ae60; }
+        .edit-btn.save-mode:hover { background-color: #219653; }
+
+        /* Sophisticated Edit Mode Styling */
+        .edit-section-box {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .input-title {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        .textarea-content {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #333;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            resize: vertical;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        .delete-section-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .delete-section-btn:hover { background: #c0392b; }
+        .add-section-btn {
+            background: #f39c12;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            width: 100%;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+        .add-section-btn:hover { background: #d68910; }
+    </style>
+</head>
+<body>
+
+    <div id="header-placeholder"></div>
+
+    <main style="flex: 1;">
+        <section class="legal-container">
+            <button id="edit-legal-btn" class="edit-btn">Modifier</button>
+            <h1>Mentions Légales</h1>
+            
+            <div id="legal-content" style="margin-top: 2rem;">
+                </div>
+        </section>
+    </main>
+
+    <div id="footer-placeholder"></div>
+
+    <script>
+        let legalData = [];
+        let isEditMode = false;
+
+        const defaultLegalData = [
+            {
+                title: "Éditeur du site",
+                content: "Nom de l'entreprise : I Diavoletti Trattoria\nForme juridique : SAS (Société par Actions Simplifiée) [To be completed]\nCapital social : 10 000 € [To be completed]\nAdresse du siège social : 123 Rue de la Gastronomie, 75000 Paris, France\nSIRET : 123 456 789 00012 [To be completed]\nRCS : Paris B 123 456 789 [To be completed]\nNuméro de TVA intracommunautaire : FR 12 345678901 [To be completed]\nTéléphone : +33 1 23 45 67 89\nEmail : contact@thegoldenplate.com"
+            },
+            {
+                title: "Directeur de la publication",
+                content: "Nom : Jane Doe [To be completed]"
+            },
+            {
+                title: "Hébergement du site",
+                content: "Nom de l'hébergeur : OVH SAS [To be completed]\nAdresse : 2 rue Kellermann, 59100 Roubaix, France\nTéléphone : 1007"
+            },
+            {
+                title: "Propriété intellectuelle",
+                content: "L'ensemble de ce site relève de la législation française et internationale sur le droit d'auteur et la propriété intellectuelle. Tous les droits de reproduction sont réservés, y compris pour les documents téléchargeables et les représentations iconographiques et photographiques. La reproduction de tout ou partie de ce site sur un support électronique quel qu'il soit est formellement interdite sauf autorisation expresse du directeur de la publication."
+            },
+            {
+                title: "Protection des données personnelles (RGPD)",
+                content: "Conformément à la loi \"Informatique et Libertés\" du 6 janvier 1978 modifiée et au Règlement Général sur la Protection des Données (RGPD), vous disposez d'un droit d'accès, de rectification, de portabilité, d'effacement de vos données personnelles, ainsi que d'un droit à la limitation du traitement. Pour exercer ces droits, vous pouvez nous contacter à l'adresse email : contact@thegoldenplate.com."
+            },
+            {
+                title: "Médiation de la consommation",
+                content: "Conformément aux dispositions du Code de la consommation concernant le règlement amiable des litiges, le restaurant adhère au Service du Médiateur [Nom du médiateur] dont les coordonnées sont les suivantes : [Adresse du médiateur] - [Site web du médiateur]. Après démarche préalable écrite des consommateurs vis-à-vis du restaurant, le Service du Médiateur peut être saisi pour tout litige de consommation dont le règlement n'aurait pas abouti."
+            }
+        ];
+
+        async function loadTemplate() {
+            try {
+                const response = await fetch('template.html');
+                const text = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                
+                document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+                document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+            } catch (err) {
+                console.error("Error loading template:", err);
+            }
+        }
+
+        async function loadLegalText() {
+            try {
+                const response = await fetch('assets/legal.json');
+                if (response.ok) {
+                    legalData = await response.json();
+                } else {
+                    legalData = JSON.parse(JSON.stringify(defaultLegalData));
+                }
+            } catch (err) {
+                console.error("Error loading legal JSON:", err);
+                legalData = JSON.parse(JSON.stringify(defaultLegalData));
+            }
+            renderReadMode();
+        }
+
+        function renderReadMode() {
+            const container = document.getElementById('legal-content');
+            container.innerHTML = '';
+            
+            legalData.forEach((section, index) => {
+                const secHtml = `
+                    <div class="legal-section">
+                        <h2>${index + 1}. ${section.title}</h2>
+                        <p style="white-space: pre-wrap; font-size: 1.05rem;">${section.content}</p>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', secHtml);
+            });
+        }
+
+        function renderEditMode() {
+            const container = document.getElementById('legal-content');
+            container.innerHTML = '';
+            
+            legalData.forEach((section, index) => {
+                const secHtml = `
+                    <div class="edit-section-box">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <span style="font-size: 1.1rem; font-weight: bold; color: #f39c12;">Section ${index + 1}</span>
+                            <button class="delete-section-btn" onclick="deleteSection(${index})">Supprimer</button>
+                        </div>
+                        <input type="text" class="input-title" id="title-${index}" value="${section.title.replace(/"/g, '&quot;')}" placeholder="Section Title">
+                        <textarea class="textarea-content" id="content-${index}" placeholder="Détails de la séction...">${section.content}</textarea>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', secHtml);
+            });
+            
+            container.insertAdjacentHTML('beforeend', `<button class="add-section-btn" onclick="addSection()">+ Ajouté une nouvelle section</button>`);
+        }
+
+        function syncEditData() {
+            legalData.forEach((section, index) => {
+                const titleEl = document.getElementById(`title-${index}`);
+                const contentEl = document.getElementById(`content-${index}`);
+                if (titleEl && contentEl) {
+                    section.title = titleEl.value;
+                    section.content = contentEl.value;
+                }
+            });
+        }
+
+        window.deleteSection = function(index) {
+            if(confirm("Êtes-vous sûr de vouloir supprimer cette section ?")) {
+                syncEditData();
+                legalData.splice(index, 1);
+                renderEditMode();
+            }
+        };
+
+        window.addSection = function() {
+            syncEditData();
+            legalData.push({ title: "Nouvelle mention légale", content: "" });
+            renderEditMode();
+        };
+
+        async function setupAdminFeatures() {
+            try {
+                const response = await fetch('/api/admin/status');
+                const data = await response.json();
+                
+                if (data.isAdmin) {
+                    const editBtn = document.getElementById('edit-legal-btn');
+                    editBtn.style.display = 'block';
+
+                    editBtn.addEventListener('click', async () => {
+                        if (!isEditMode) {
+                            // Switch to Edit Mode
+                            isEditMode = true;
+                            renderEditMode();
+                            editBtn.textContent = 'Enregistrer les changements';
+                            editBtn.classList.add('save-mode');
+                        } else {
+                            // Save and switch back to Read Mode
+                            syncEditData();
+                            try {
+                                const saveRes = await fetch('/api/admin/legal', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ data: legalData })
+                                });
+                                
+                                if (saveRes.ok) {
+                                    isEditMode = false;
+                                    renderReadMode();
+                                    editBtn.textContent = 'Modifier';
+                                    editBtn.classList.remove('save-mode');
+                                } else {
+                                    alert('Echec de la sauvegarde. Veuillez réessayer.');
+                                }
+                            } catch (err) {
+                                console.error('Erreur de sauvegarde:', err);
+                            }
+                        }
+                    });
+                }
+            } catch (err) {
+                console.error("Error checking admin status:", err);
+            }
+        }
+
+        // Initialize all functions
+        window.onload = () => {
+            loadTemplate();
+            loadLegalText().then(() => setupAdminFeatures());
+        };
+    </script>
+</body>
+</html>

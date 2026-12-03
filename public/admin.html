@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { background-color: #fdfaf5; margin: 0; display: flex; flex-direction: column; min-height: 100vh; }
+
+        .admin-container { max-width: 80%; width: 100%; margin: 30px auto; padding: 30px; border-radius: 8px; flex: 1; box-sizing: border-box; background: white; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+
+        .controls-panel { margin-bottom: 25px; display: flex; flex-direction: column; }
+        
+        .controls-top { display: flex; gap: 15px; padding: 15px 0; border-bottom: 2px solid #e0e0e0; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
+        
+        .controls-bottom { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; flex-wrap: wrap; gap: 15px; }
+        
+        .controls-bottom-right { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+
+        /* Boutons du menu supérieur */
+        .btn-email { background: #9b59b6; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none; font-weight: bold; font-size: 0.9rem; transition: background 0.2s; }
+        .btn-email:hover { background: #8e44ad; }
+
+        .btn-horaires { background: #34495e; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none; font-weight: bold; font-size: 0.9rem; transition: background 0.2s; }
+        .btn-horaires:hover { background: #2c3e50; }
+        
+        .btn-settings { background: #e67e22; color: white; padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; font-size: 0.9rem; transition: background 0.2s; cursor: pointer; }
+        .btn-settings:hover { background: #d35400; }
+
+        /* NOUVEAU BOUTON : Apparence du site */
+        .btn-theme { background: #16a085; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none; font-weight: bold; font-size: 0.9rem; transition: background 0.2s; }
+        .btn-theme:hover { background: #1abc9c; }
+
+        .btn-metrics { background: #2980b9; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none; font-weight: bold; font-size: 0.9rem; transition: background 0.2s; }
+        .btn-metrics:hover { background: #1c5980; }
+        
+        .btn-stripe { background: #6772e5; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none; font-weight: bold; font-size: 0.9rem; transition: background 0.2s; }
+        .btn-stripe:hover { background: #5469d4; }
+        
+        .btn-mute { background: #7f8c8d; color: white; padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; font-size: 0.9rem; transition: background 0.2s; cursor: pointer; }
+        .btn-mute:hover { filter: brightness(1.1); }
+
+        .logout-group { margin-left: auto; display: flex; flex-direction: column; gap: 6px; }
+
+        .btn-logout { background: #c0392b; color: white; padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; transition: background 0.2s; }
+        .btn-logout:hover { background: #a53125; }
+        
+        .btn-logout-all { background: #e74c3c; color: white; padding: 6px 12px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.75rem; transition: background 0.2s; }
+        .btn-logout-all:hover { background: #c0392b; }
+
+        /* --- SYSTÈME D'ONGLETS (TABS) --- */
+        .tabs-container {
+            display: flex;
+            gap: 5px;
+            border-bottom: 2px solid #ccc;
+            margin-bottom: 10px;
+            flex-wrap: wrap; /* Remplacement de overflow-x: auto par flex-wrap pour supprimer la scrollbar */
+        }
+        .tab-btn {
+            background: #eee;
+            border: 1px solid #ccc;
+            border-bottom: none;
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            color: #7f8c8d;
+            transition: all 0.2s;
+            outline: none;
+            display: flex;
+            align-items: center;
+        }
+        .tab-btn:hover { background: #e0e0e0; }
+        .tab-btn.active {
+            background: white;
+            color: #2c3e50;
+            border-top: 3px solid #3498db;
+            margin-bottom: -2px; 
+            z-index: 2;
+            position: relative;
+        }
+
+        /* --- NOTIFICATION BADGE --- */
+        .notif-badge {
+            background-color: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 8px;
+            font-size: 0.85rem;
+            margin-left: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            animation: pop 0.3s ease-out;
+        }
+        @keyframes pop {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .btn-booking { background: #27ae60; color: white; padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 1.05rem; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: background 0.2s, transform 0.1s; }
+        .btn-booking:hover { background: #219653; transform: scale(1.02); }
+
+        .date-nav-container { display: flex; align-items: center; gap: 10px; }
+        .nav-arrow { background: #34495e; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 1.2rem; transition: background 0.2s; }
+        .nav-arrow:hover { background: #2c3e50; }
+
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+        .modal-content { background: white; margin: 5% auto; padding: 30px; border-radius: 8px; width: 450px; max-width: 90%; box-sizing: border-box; position: relative; }
+
+        .table-wrapper { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e0e0e0; }
+        th { background-color: #2c3e50; color: white; border-bottom: none; }
+
+        .btn-delete { background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; }
+        .btn-edit { background: #f39c12; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; margin-right: 5px; }
+
+        .status-select { padding: 6px; border-radius: 4px; border: 1px solid #ccc; font-weight: bold; cursor: pointer; outline: none; }
+        .status-confirmé { color: #2980b9; border-color: #2980b9; }
+        .status-arrivé { color: #d35400; border-color: #d35400; }
+        .status-en-cours { color: #27ae60; border-color: #27ae60; }
+        .status-terminé { color: #7f8c8d; border-color: #7f8c8d; }
+        .status-no-show { color: #c0392b; border-color: #c0392b; }
+
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        
+        .checkbox-group { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 1.5rem; }
+        .checkbox-group input[type="checkbox"] { width: auto; margin-top: 4px; transform: scale(1.2); cursor: pointer; }
+        .checkbox-group label { font-weight: normal; font-size: 0.9rem; color: #555; line-height: 1.4; margin: 0; cursor: pointer; }
+        
+        .settings-section { background: #f9f9f9; padding: 20px; margin-bottom: 20px; border-radius: 6px; border-left: 5px solid #f39c12; }
+        .settings-section h3 { margin-top: 0; color: #2c3e50; font-size: 1.1rem; margin-bottom: 15px; border-bottom: 1px solid #e0e0e0; padding-bottom: 8px; }
+        .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-weight: bold; margin-bottom: 8px; color: #34495e; font-size: 0.9rem; }
+        .form-group input[type="number"], .form-group input[type="text"], select { padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 1rem; box-sizing: border-box; }
+        .form-group input:focus, select:focus { outline: none; border-color: #f39c12; }
+
+        @media (max-width: 768px) {
+            .admin-container { max-width: 95%; padding: 15px; margin: 15px auto; }
+            .controls-top { flex-direction: column; align-items: stretch; gap: 10px; }
+            .controls-top > a, .controls-top > button { width: 100%; text-align: center; box-sizing: border-box; padding: 12px; font-size: 1.05rem; border-radius: 6px; }
+            .logout-group { width: 100%; margin-left: 0; margin-top: 5px; gap: 10px; border-top: 2px solid #e0e0e0; padding-top: 15px; }
+            .logout-group button { width: 100%; padding: 12px; font-size: 1rem; border-radius: 6px; }
+            .controls-bottom { flex-direction: column; align-items: stretch; gap: 15px; padding-top: 10px; }
+            .btn-booking { width: 100%; padding: 15px; font-size: 1.1rem; }
+            .controls-bottom-right { width: 100%; justify-content: center; }
+            .date-nav-container { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+            .date-nav-container strong { width: 100%; text-align: center; margin-bottom: 8px; font-size: 1.1rem; }
+            .nav-arrow { padding: 12px 25px; font-size: 1.3rem; border-radius: 6px; }
+            #filterDate { flex: 1; max-width: 140px; font-size: 1.1rem; padding: 12px; }
+            .settings-grid { grid-template-columns: 1fr; gap: 15px; } 
+            .settings-grid .form-group[style*="grid-column: span 2"] { grid-column: span 1 !important; }
+            .settings-grid .form-group[style*="flex-direction: row"] { flex-direction: column !important; gap: 10px !important; } 
+            .settings-grid div[style*="display:flex"] { flex-direction: column !important; gap: 10px !important; }
+            .settings-grid div[style*="display:flex"] > div { width: 100% !important; min-width: unset !important; }
+            .settings-section input { width: 100% !important; box-sizing: border-box !important; }
+            .modal-content { width: 95% !important; margin: 5% auto !important; padding: 20px 15px !important; max-height: 85vh !important; overflow-y: auto !important; }
+            th, td { padding: 15px 10px; font-size: 0.95rem; }
+            .btn-edit, .btn-delete { padding: 10px 15px; margin: 3px 0; font-size: 0.9rem; border-radius: 5px; }
+            .status-select { padding: 10px; font-size: 0.95rem; width: 100%; text-align: center; border-radius: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="header-placeholder"></div>
+
+<main id="main-container" class="admin-container box-mode">
+
+    <div id="admin-content">
+        
+        <div class="controls-panel">
+            <div class="controls-top">
+                <a href="email" class="btn-email">📧 Envoyer Email</a>
+                <a href="horaire" class="btn-horaires">📅 Gérer Horaires</a>
+                <button onclick="openSettingsModal()" class="btn-settings">⚙️ Paramètres Réservations</button>
+                <a href="settings" class="btn-theme">🎨 Apparence du Site</a>
+                <a href="metric" class="btn-metrics">📊 Données Métriques</a>
+                <a href="stripesettings.html" class="btn-stripe">💳 Sécurité Stripe</a>
+                
+                <!-- Bouton Notifications -->
+                <button id="btn-mute" class="btn-mute" onclick="toggleMute()">🔊 Notifications activées</button>
+                
+                <div class="logout-group">
+                    <button onclick="logoutAdmin()" class="btn-logout">Déconnexion</button>
+                    <button onclick="logoutAllDevices()" class="btn-logout-all">Déconnecter tous les appareils</button>
+                </div>
+            </div>
+
+            <!-- ONGLETS -->
+            <div class="tabs-container">
+                <button class="tab-btn active" id="tab-reservations" onclick="switchTab('reservations')">
+                    🍽️ Réservations en salle 
+                    <span id="badge-reservations" class="notif-badge" style="display: none;">0</span>
+                </button>
+                <button class="tab-btn" id="tab-clickcollect" onclick="switchTab('clickcollect')">
+                    🛍️ Click & Collect 
+                    <span id="badge-clickcollect" class="notif-badge" style="display: none;">0</span>
+                </button>
+            </div>
+
+            <div class="controls-bottom">
+                <button onclick="openModal()" class="btn-booking" id="new-btn">+ Nouvelle Réservation</button>
+                
+                <div class="controls-bottom-right">
+                    <div class="date-nav-container">
+                        <strong style="color: #2c3e50;">Date :</strong>
+                        <button class="nav-arrow" onclick="changeDate(-1)">&#10094;</button>
+                        <input type="text" id="filterDate" style="padding:8px; width:110px; text-align:center; font-size: 1rem; border: 1px solid #ccc; border-radius: 4px;" oninput="handleDateInput(this)" maxlength="10">
+                        <button class="nav-arrow" onclick="changeDate(1)">&#10095;</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLEAU RÉSERVATIONS EN SALLE -->
+        <div class="table-wrapper" id="table-wrapper-reservations">
+            <table>
+                <thead>
+                <tr>
+                    <th>Heure</th>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Personnes</th>
+                    <th>Téléphone</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+
+        <!-- TABLEAU CLICK & COLLECT -->
+        <div class="table-wrapper" id="table-wrapper-clickcollect" style="display: none;">
+            <table>
+                <thead>
+                <tr>
+                    <th>Heure Retrait</th>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Détails Commande</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="ccTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<!-- MODALE NOUVELLE RÉSERVATION MANUELLE -->
+<div id="bookingModal" class="modal">
+    <div class="modal-content">
+        <span style="float:right; cursor:pointer; font-size:24px;" onclick="closeModal()">&times;</span>
+        <h2>Réservation Manuelle</h2>
+        <form id="manualForm" onsubmit="submitManualBooking(event)">
+            <input type="text" id="mDate" placeholder="JJ/MM/AAAA" required oninput="handleDateInput(this)" style="width:100%; padding:10px; margin-bottom:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;" maxlength="10">
+            <input type="text" id="mName" required placeholder="Nom de famille" style="width:100%; padding:10px; margin-bottom:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            <input type="email" id="mEmail" required placeholder="Adresse Email" style="width:100%; padding:10px; margin-bottom:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                <input type="number" id="mSize" required placeholder="Personnes" style="flex:1; padding:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                <input type="text" id="mTime" required placeholder="HH:MM" style="flex:1; padding:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;" oninput="formatTime(this, event)" maxlength="5">
+            </div>
+            <input type="text" id="mPhone" placeholder="Téléphone (Optionnel)" style="width:100%; padding:10px; margin-bottom:15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            <div class="checkbox-group">
+                <input type="checkbox" id="mConsent">
+                <label for="mConsent">Le client a donné son accord pour partager son email à des fins commerciales.</label>
+            </div>
+            <button type="submit" style="width:100%; border:none; cursor:pointer; padding: 12px; background: #27ae60; color: white; font-weight: bold; border-radius: 5px;">Enregistrer</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODALE ÉDITION RÉSERVATION -->
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <span style="float:right; cursor:pointer; font-size:24px;" onclick="closeEditModal()">&times;</span>
+        <h2>Modifier la Réservation</h2>
+        <form id="editForm" onsubmit="submitEditBooking(event)">
+            <input type="hidden" id="eId">
+            <label style="font-weight: bold; margin-bottom: 5px; display: block; color: #34495e;">Statut</label>
+            <select id="eStatus" style="width:100%; padding:10px; margin-bottom:15px; border: 1px solid #ccc; border-radius: 4px; font-weight: bold; box-sizing: border-box;">
+                <option value="Confirmé">Confirmé</option>
+                <option value="Arrivé">Arrivé</option>
+                <option value="En cours">En cours</option>
+                <option value="Terminé">Terminé</option>
+                <option value="No-Show">No-Show</option>
+            </select>
+            <input type="text" id="eDate" placeholder="JJ/MM/AAAA" required oninput="handleDateInput(this)" style="width:100%; padding:10px; margin-bottom:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;" maxlength="10">
+            <input type="text" id="eName" required placeholder="Nom de famille" style="width:100%; padding:10px; margin-bottom:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            <input type="email" id="eEmail" required placeholder="Adresse Email" style="width:100%; padding:10px; margin-bottom:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                <input type="number" id="eSize" required placeholder="Personnes" style="flex:1; padding:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                <input type="text" id="eTime" required placeholder="HH:MM" style="flex:1; padding:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;" oninput="formatTime(this, event)" maxlength="5">
+            </div>
+            <input type="text" id="ePhone" placeholder="Téléphone (Optionnel)" style="width:100%; padding:10px; margin-bottom:15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            <button type="submit" style="width:100%; border:none; cursor:pointer; padding: 12px; background: #f39c12; color: white; font-weight: bold; border-radius: 5px;">Mettre à jour</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODALE ÉDITION CLICK & COLLECT -->
+<div id="ccEditModal" class="modal">
+    <div class="modal-content">
+        <span style="float:right; cursor:pointer; font-size:24px;" onclick="closeCCEditModal()">&times;</span>
+        <h2>Modifier Commande C&C</h2>
+        <form id="ccEditForm" onsubmit="submitEditCC(event)">
+            <input type="hidden" id="cc-eId">
+            <label style="font-weight: bold; margin-bottom: 5px; display: block; color: #34495e;">Statut</label>
+            <select id="cc-eStatus" style="width:100%; padding:10px; margin-bottom:15px; border: 1px solid #ccc; border-radius: 4px; font-weight: bold; box-sizing: border-box;">
+                <option value="En attente de paiement">En attente de paiement</option>
+                <option value="Payé">Payé</option>
+                <option value="En préparation">En préparation</option>
+                <option value="Prêt">Prêt</option>
+                <option value="Retiré">Retiré</option>
+                <option value="Annulé">Annulé</option>
+            </select>
+            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                <input type="text" id="cc-eDate" required placeholder="JJ/MM/AAAA" style="flex:1; padding:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;" oninput="handleDateInput(this)" maxlength="10">
+                <input type="text" id="cc-eTime" required placeholder="HH:MM" style="flex:1; padding:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;" oninput="formatTime(this, event)" maxlength="5">
+            </div>
+            <input type="text" id="cc-eName" required placeholder="Nom client" style="width:100%; padding:10px; margin-bottom:10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            <input type="email" id="cc-eEmail" required placeholder="Email client" style="width:100%; padding:10px; margin-bottom:15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            <button type="submit" style="width:100%; border:none; cursor:pointer; padding: 12px; background: #f39c12; color: white; font-weight: bold; border-radius: 5px;">Mettre à jour</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODALE PARAMÈTRES (RÉSERVATIONS EN SALLE) -->
+<div id="settingsModal" class="modal">
+    <div class="modal-content" style="width: 800px; max-width: 95%; max-height: 90vh; overflow-y: auto;">
+        <span style="float:right; cursor:pointer; font-size:24px;" onclick="closeSettingsModal()">&times;</span>
+        <h2 style="color: #2c3e50; margin-top: 0;">⚙️ Configuration des Réservations</h2>
+        <p style="color: #7f8c8d; font-size: 0.95rem; margin-bottom: 25px;">Ajustez finement votre capacité et votre politique de surbooking.</p>
+        
+        <form id="settingsForm" onsubmit="saveAdvancedSettings(event)">
+            <div class="settings-section">
+                <h3>1. Capacité Physique</h3>
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label>Nombre total de places assises</label>
+                        <input type="number" id="set_totalSeats" placeholder="ex: 50" required min="1">
+                    </div>
+                    <div class="form-group" style="display: flex; flex-direction: row; gap: 15px;">
+                        <div style="flex: 1; display: flex; flex-direction: column;">
+                            <label>Places Intérieur</label>
+                            <input type="number" id="set_interiorSeats" placeholder="ex: 30" min="0">
+                        </div>
+                        <div style="flex: 1; display: flex; flex-direction: column;">
+                            <label>Places Terrasse</label>
+                            <input type="number" id="set_terraceSeats" placeholder="ex: 20" min="0">
+                        </div>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label>Inventaire des tables</label>
+                        <div style="display:flex; gap:15px; flex-wrap: wrap;">
+                            <div style="flex:1; min-width: 100px;"><input type="number" id="set_tables2" placeholder="Nb. Tables de 2" min="0" style="width: 100%; box-sizing: border-box;"></div>
+                            <div style="flex:1; min-width: 100px;"><input type="number" id="set_tables4" placeholder="Nb. Tables de 4" min="0" style="width: 100%; box-sizing: border-box;"></div>
+                            <div style="flex:1; min-width: 100px;"><input type="number" id="set_tables6" placeholder="Nb. Tables de 6+" min="0" style="width: 100%; box-sizing: border-box;"></div>
+                        </div>
+                    </div>
+                    <div class="checkbox-group" style="grid-column: span 2; margin-bottom: 0;">
+                        <input type="checkbox" id="set_combinable">
+                        <label for="set_combinable" style="font-weight: bold; color: #34495e;">Mes tables sont combinables pour accueillir les grands groupes.</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3>2. Temps d'occupation</h3>
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label>Durée moyenne du repas (en min)</label>
+                        <input type="number" id="set_avgDuration" placeholder="ex: 90" required min="30">
+                    </div>
+                    <div class="form-group">
+                        <label>Tolérance de retard (en min)</label>
+                        <input type="number" id="set_lateTolerance" placeholder="ex: 15" required min="0">
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3>3. Taux de No-Show (Optimisation / Surbooking)</h3>
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label>Estim. No-Shows (%) <span title="Clients qui ne viennent pas" style="cursor:help">ℹ️</span></label>
+                        <input type="number" id="set_noShowRate" placeholder="ex: 5" min="0" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label>Estim. Retardataires (%)</label>
+                        <input type="number" id="set_lateRate" placeholder="ex: 10" min="0" max="100">
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3>4. Marge de Sécurité</h3>
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label>Capacité réservée aux "Walk-ins" (%) <span title="Clients sans réservation" style="cursor:help">ℹ️</span></label>
+                        <input type="number" id="set_walkInMargin" placeholder="ex: 15" min="0" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label>Taille max. de groupe (en ligne)</label>
+                        <input type="number" id="set_maxGroup" placeholder="ex: 8" min="1">
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" style="width:100%; border:none; cursor:pointer; padding: 15px; background: #f39c12; color: white; font-weight: bold; font-size: 1.1rem; border-radius: 5px; transition: background 0.3s;">Sauvegarder les paramètres</button>
+        </form>
+    </div>
+</div>
+
+<div id="footer-placeholder"></div>
+
+<script>
+const socket = io();
+let allReservations = [];
+let allCCOrders = [];
+let currentTab = 'reservations'; // Par défaut, onglet réservations actif
+let plateNamesCache = {}; // Cache pour stocker les noms des plats
+
+// --- SYSTÈME DE NOTIFICATIONS ---
+let isMuted = false;
+let knownTodayResIds = new Set();
+let knownTodayCCIds = new Set();
+let isInitialLoad = true;
+let audioCtx = null;
+
+// Initialisation de l'audio lors du premier clic (règle des navigateurs)
+document.addEventListener('click', () => {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}, { once: true });
+
+function toggleMute() {
+    isMuted = !isMuted;
+    const btn = document.getElementById('btn-mute');
+    if (isMuted) {
+        btn.innerHTML = '🔕 Notifications muettes';
+        btn.style.background = '#e74c3c';
+    } else {
+        btn.innerHTML = '🔊 Notifications activées';
+        btn.style.background = '#7f8c8d';
+        playNotificationSound(); // Petit test sonore au ré-allumage
+    }
+}
+
+function playNotificationSound() {
+    if (isMuted) return;
+    try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        
+        const playTone = (freq, startTime, duration) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, startTime);
+            gain.gain.setValueAtTime(0.2, startTime); // Volume bas
+            gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+            osc.start(startTime);
+            osc.stop(startTime + duration);
+        };
+        
+        const now = audioCtx.currentTime;
+        playTone(880, now, 0.15); // Note A5
+        playTone(1046.50, now + 0.15, 0.3); // Note C6
+    } catch(e) { console.log("Audio bloqué par le navigateur."); }
+}
+
+function getTodayString() {
+    const n = new Date();
+    return `${String(n.getDate()).padStart(2,'0')}/${String(n.getMonth()+1).padStart(2,'0')}/${n.getFullYear()}`;
+}
+
+// Mise à jour en temps réel (websockets)
+socket.on('new-booking-update', () => {
+    fetchReservations();
+    fetchCCOrders();
+});
+
+// --- LOGIQUE DES ONGLETS (TABS) ---
+function switchTab(tab) {
+    currentTab = tab;
+    
+    // Changement de l'apparence des onglets
+    document.getElementById('tab-reservations').classList.remove('active');
+    document.getElementById('tab-clickcollect').classList.remove('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+    
+    // Affichage / Masquage des tableaux
+    document.getElementById('table-wrapper-reservations').style.display = tab === 'reservations' ? 'block' : 'none';
+    document.getElementById('table-wrapper-clickcollect').style.display = tab === 'clickcollect' ? 'block' : 'none';
+    
+    // Le bouton "+ Nouvelle Réservation" n'a de sens que pour la salle
+    document.getElementById('new-btn').style.display = tab === 'reservations' ? 'block' : 'none';
+    
+    // Reset du badge de notification pour l'onglet ouvert
+    const badge = document.getElementById('badge-' + tab);
+    if (badge) {
+        badge.textContent = '0';
+        badge.style.display = 'none';
+    }
+
+    // Rendu du tableau actif
+    renderTable();
+}
+
+async function logoutAdmin() {
+    await fetch('/api/admin/logout', { method: 'POST' });
+    window.location.href = '/login';
+}
+
+async function logoutAllDevices() {
+    if (confirm("🚨 Êtes-vous sûr de vouloir déconnecter TOUS les administrateurs actuellement connectés (y compris vous-même) ?")) {
+        const res = await fetch('/api/admin/logout-all', { method: 'POST' });
+        if (res.ok) {
+            window.location.href = '/login';
+        } else {
+            alert("Erreur lors de la déconnexion globale.");
+        }
+    }
+}
+
+// --- RÉCUPÉRATION DES DONNÉES ---
+async function fetchReservations() {
+    const res = await fetch('/api/admin/list');
+    if (res.ok) {
+        allReservations = await res.json();
+        
+        // --- Vérification des NOUVELLES réservations du jour ---
+        const todayStr = getTodayString();
+        let newCount = 0;
+        
+        allReservations.forEach(r => {
+            const rDate = `${r.date}/${r.year}`;
+            if (rDate === todayStr) {
+                if (!isInitialLoad && !knownTodayResIds.has(r.id)) {
+                    newCount++;
+                }
+                knownTodayResIds.add(r.id);
+            }
+        });
+
+        if (newCount > 0) {
+            playNotificationSound();
+            if (currentTab !== 'reservations') {
+                const badge = document.getElementById('badge-reservations');
+                let currentVal = parseInt(badge.textContent) || 0;
+                badge.textContent = currentVal + newCount;
+                badge.style.display = 'inline-block';
+            }
+        }
+        // ---------------------------------------------------------
+
+        if (currentTab === 'reservations') renderTable();
+    } else if (res.status === 401) {
+        window.location.href = '/login';
+    }
+}
+
+async function fetchCCOrders() {
+    const res = await fetch('/api/click-collect/admin/orders');
+    if (res.ok) {
+        allCCOrders = await res.json();
+        
+        // --- Vérification des NOUVELLES commandes Click&Collect du jour ---
+        const todayStr = getTodayString();
+        let newCount = 0;
+        
+        allCCOrders.forEach(r => {
+            if (r.pickupDate === todayStr) {
+                if (!isInitialLoad && !knownTodayCCIds.has(r.id)) {
+                    newCount++;
+                }
+                knownTodayCCIds.add(r.id);
+            }
+        });
+
+        if (newCount > 0) {
+            playNotificationSound();
+            if (currentTab !== 'clickcollect') {
+                const badge = document.getElementById('badge-clickcollect');
+                let currentVal = parseInt(badge.textContent) || 0;
+                badge.textContent = currentVal + newCount;
+                badge.style.display = 'inline-block';
+            }
+        }
+        // ------------------------------------------------------------------
+
+        if (currentTab === 'clickcollect') renderTable();
+    }
+}
+
+// Fonction pour récupérer dynamiquement le nom d'un plat depuis ses fichiers
+async function getPlateName(plateId) {
+    if (plateNamesCache[plateId]) return plateNamesCache[plateId]; // Utilise le cache si déjà téléchargé
+    try {
+        const res = await fetch(`/assets/menu/plate${plateId}/info.txt`);
+        if (res.ok) {
+            const text = await res.text();
+            const nameMatch = text.match(/Name:\s*(.*)/);
+            if (nameMatch) {
+                plateNamesCache[plateId] = nameMatch[1].trim();
+                return plateNamesCache[plateId];
+            }
+        }
+    } catch(e) {}
+    plateNamesCache[plateId] = `Plat #${plateId}`; // Nom par défaut si erreur
+    return plateNamesCache[plateId];
+}
+
+// --- AFFICHAGE ET GESTION DES TABLEAUX ---
+async function renderTable() {
+    if (currentTab === 'reservations') {
+        await renderReservationsTable();
+    } else {
+        await renderCCTable();
+    }
+}
+
+// Tableau Réservations en salle
+async function renderReservationsTable() {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    const dateInput = document.getElementById('filterDate').value;
+    
+    let targetDate = '';
+    let targetYear = '';
+    if (dateInput.length === 10) {
+        const parts = dateInput.split('/');
+        targetDate = `${parts[0]}/${parts[1]}`;
+        targetYear = parseInt(parts[2]);
+    }
+
+    const filtered = allReservations.filter(r => r.date === targetDate && r.year === targetYear);
+    
+    filtered.sort((a, b) => {
+        const [aH, aM] = a.time.split(':').map(Number);
+        const [bH, bM] = b.time.split(':').map(Number);
+        return (aH * 60 + aM) - (bH * 60 + bM);
+    });
+
+    if (filtered.length === 0) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td colspan="7" style="text-align: center; color: #7f8c8d;">Aucune réservation pour cette date.</td>`;
+        tbody.appendChild(tr);
+        return;
+    }
+
+    const statusOptions = ['Confirmé', 'Arrivé', 'En cours', 'Terminé', 'No-Show'];
+
+    filtered.forEach(res => {
+        const currentStatus = res.status || 'Confirmé';
+        const statusClass = `status-${currentStatus.replace(/\s+/g, '-').toLowerCase()}`;
+        
+        let statusSelectHTML = `<select class="status-select ${statusClass}" onchange="updateStatus('${res.id}', this.value); updateSelectColor(this);">`;
+        statusOptions.forEach(opt => {
+            const selected = (currentStatus === opt) ? 'selected' : '';
+            statusSelectHTML += `<option value="${opt}" ${selected}>${opt}</option>`;
+        });
+        statusSelectHTML += `</select>`;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${res.time}</td>
+            <td>${res.lastName}</td>
+            <td>${res.email && res.email !== 'N/A' ? res.email : '<span style="color:#999;">Non fourni</span>'}</td>
+            <td>${res.partySize}</td>
+            <td>${res.phone && res.phone !== 'Non fourni' && res.phone !== 'N/A' ? res.phone : '<span style="color:#999;">Non fourni</span>'}</td>
+            <td>${statusSelectHTML}</td>
+            <td>
+                <button class="btn-edit" onclick="openEditModal('${res.id}')">Éditer</button>
+                <button class="btn-delete" onclick="deleteReservation('${res.id}')">Supprimer</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+// Tableau Click & Collect
+async function renderCCTable() {
+    const tbody = document.getElementById('ccTableBody');
+    tbody.innerHTML = '';
+    const dateInput = document.getElementById('filterDate').value; // Ex: 13/05/2026
+
+    const filtered = allCCOrders.filter(r => r.pickupDate === dateInput);
+    
+    // Tri par heure de retrait
+    filtered.sort((a, b) => {
+        const [aH, aM] = (a.pickupTime || '00:00').split(':').map(Number);
+        const [bH, bM] = (b.pickupTime || '00:00').split(':').map(Number);
+        return (aH * 60 + aM) - (bH * 60 + bM);
+    });
+
+    if (filtered.length === 0) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td colspan="6" style="text-align: center; color: #7f8c8d;">Aucune commande Click & Collect pour cette date.</td>`;
+        tbody.appendChild(tr);
+        return;
+    }
+
+    const statusOptions = ['En attente de paiement', 'Payé', 'En préparation', 'Prêt', 'Retiré', 'Annulé'];
+
+    // Utilisation d'une boucle for...of pour gérer l'attente (await) correctement
+    for (const res of filtered) {
+        const currentStatus = res.status || 'Payé';
+        
+        // Code couleur pour les statuts C&C
+        let statusColor = '#7f8c8d';
+        if (currentStatus === 'En attente de paiement') statusColor = '#e67e22';
+        if (currentStatus === 'Payé') statusColor = '#2980b9';
+        if (currentStatus === 'En préparation') statusColor = '#f1c40f';
+        if (currentStatus === 'Prêt') statusColor = '#27ae60';
+        if (currentStatus === 'Annulé') statusColor = '#c0392b';
+
+        let statusSelectHTML = `<select class="status-select" style="color:${statusColor}; border-color:${statusColor}" onchange="updateCCStatus('${res.id}', this.value); this.style.color=this.options[this.selectedIndex].style.color; this.style.borderColor=this.options[this.selectedIndex].style.color;">`;
+        statusOptions.forEach(opt => {
+            const selected = (currentStatus === opt) ? 'selected' : '';
+            let optColor = '#7f8c8d';
+            if (opt === 'En attente de paiement') optColor = '#e67e22';
+            if (opt === 'Payé') optColor = '#2980b9';
+            if (opt === 'En préparation') optColor = '#f1c40f';
+            if (opt === 'Prêt') optColor = '#27ae60';
+            if (opt === 'Annulé') optColor = '#c0392b';
+
+            statusSelectHTML += `<option value="${opt}" style="color:${optColor}" ${selected}>${opt}</option>`;
+        });
+        statusSelectHTML += `</select>`;
+
+        // Traitement propre de la liste des plats en asynchrone
+        let orderDetailsStr = "Détails non lisibles";
+        try {
+            const items = JSON.parse(res.orderDetails);
+            let detailsArr = [];
+            for (const item of items) {
+                // Va chercher le nom du plat (ou le lit depuis le cache)
+                const plateName = await getPlateName(item.plateId);
+                detailsArr.push(`<b>${item.quantity}x</b> ${plateName}`);
+            }
+            orderDetailsStr = detailsArr.join('<br>');
+        } catch(e) {}
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><strong>${res.pickupTime || 'N/A'}</strong></td>
+            <td>${res.customerName}</td>
+            <td>${res.customerEmail}</td>
+            <td style="font-size: 0.9em; line-height: 1.4;">${orderDetailsStr}</td>
+            <td>${statusSelectHTML}</td>
+            <td>
+                <button class="btn-edit" onclick="openCCEditModal('${res.id}')">Éditer</button>
+                <button class="btn-delete" onclick="deleteCCOrder('${res.id}')">Supprimer</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    }
+}
+
+// --- FONCTIONS COMMUNES ET DE MISE À JOUR ---
+function changeDate(offset) {
+    const input = document.getElementById('filterDate');
+    const parts = input.value.split('/');
+    if (parts.length === 3) {
+        let d = new Date(parts[2], parts[1] - 1, parts[0]);
+        d.setDate(d.getDate() + offset);
+        
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yy = d.getFullYear();
+        
+        input.value = `${dd}/${mm}/${yy}`;
+        renderTable(); // Met à jour le tableau actif (salle ou C&C)
+    }
+}
+
+function handleDateInput(i){
+    if(i.inputType==='deleteContentBackward')return;
+    if((i.value.length===2||i.value.length===5)&&!i.value.endsWith('/'))i.value+='/';
+    if(i.value.length===10) renderTable();
+}
+
+function formatTime(i,e){ 
+    if(e.inputType!=='deleteContentBackward'&&i.value.length===2) i.value+=':'; 
+}
+
+function updateSelectColor(selectElement) {
+    const val = selectElement.value.replace(/\s+/g, '-').toLowerCase();
+    selectElement.className = `status-select status-${val}`;
+}
+
+async function updateStatus(id, status) {
+    await fetch('/api/admin/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, status })
+    });
+}
+
+async function updateCCStatus(id, status) {
+    const order = allCCOrders.find(o => o.id === id);
+    if(!order) return;
+    order.status = status;
+    await fetch('/api/click-collect/admin/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(order)
+    });
+    fetchCCOrders();
+}
+
+async function deleteReservation(id) {
+    if(!confirm("Annuler cette réservation ?")) return;
+    await fetch('/api/admin/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+    });
+}
+
+async function deleteCCOrder(id) {
+    if(!confirm("Supprimer définitivement cette commande Click & Collect ?")) return;
+    await fetch('/api/click-collect/admin/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+    });
+    fetchCCOrders();
+}
+
+// --- GESTION DES MODALES RÉSERVATIONS EN SALLE ---
+function openModal() {
+    document.getElementById('mDate').value = document.getElementById('filterDate').value;
+    document.getElementById('bookingModal').style.display = 'block';
+}
+function closeModal() { document.getElementById('bookingModal').style.display = 'none'; }
+
+async function submitManualBooking(event) {
+    event.preventDefault();
+    const fullDate = document.getElementById('mDate').value;
+    const parts = fullDate.split('/');
+    
+    const data = {
+        lastName: document.getElementById('mName').value,
+        email: document.getElementById('mEmail').value,
+        partySize: document.getElementById('mSize').value,
+        phone: document.getElementById('mPhone').value,
+        time: document.getElementById('mTime').value,
+        date: `${parts[0]}/${parts[1]}`,
+        manualYear: parts[2],
+        marketingConsent: document.getElementById('mConsent').checked
+    };
+    
+    const res = await fetch('/api/reserve', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(data)
+    });
+    
+    if (res.ok) { 
+        closeModal(); 
+        event.target.reset(); 
+    } else { 
+        const err = await res.json(); 
+        alert(err.message); 
+    }
+}
+
+function openEditModal(id) {
+    const res = allReservations.find(r => String(r.id) === String(id));
+    if (!res) return;
+
+    document.getElementById('eId').value = res.id;
+    document.getElementById('eStatus').value = res.status || 'Confirmé';
+    document.getElementById('eDate').value = `${res.date}/${res.year}`;
+    document.getElementById('eName').value = res.lastName;
+    document.getElementById('eEmail').value = res.email !== 'N/A' ? res.email : '';
+    document.getElementById('eSize').value = res.partySize;
+    document.getElementById('eTime').value = res.time;
+    document.getElementById('ePhone').value = res.phone !== 'N/A' && res.phone !== 'Non fourni' ? res.phone : '';
+
+    document.getElementById('editModal').style.display = 'block';
+}
+function closeEditModal() { document.getElementById('editModal').style.display = 'none'; }
+
+async function submitEditBooking(event) {
+    event.preventDefault();
+    const fullDate = document.getElementById('eDate').value;
+    const parts = fullDate.split('/');
+    
+    const editIdStr = document.getElementById('eId').value;
+    const originalRes = allReservations.find(r => String(r.id) === editIdStr);
+    const actualId = originalRes ? originalRes.id : editIdStr;
+    
+    const data = {
+        id: actualId,
+        lastName: document.getElementById('eName').value,
+        email: document.getElementById('eEmail').value,
+        partySize: document.getElementById('eSize').value,
+        phone: document.getElementById('ePhone').value,
+        time: document.getElementById('eTime').value,
+        date: `${parts[0]}/${parts[1]}`,
+        manualYear: parts[2],
+        status: document.getElementById('eStatus').value
+    };
+    
+    const res = await fetch('/api/admin/update', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(data)
+    });
+    
+    if (res.ok) { 
+        closeEditModal(); 
+        event.target.reset(); 
+        fetchReservations();
+    } else { 
+        const err = await res.json(); 
+        alert(err.message || "Erreur lors de la modification"); 
+    }
+}
+
+// --- GESTION DES MODALES CLICK & COLLECT ---
+function openCCEditModal(id) {
+    const res = allCCOrders.find(r => r.id === id);
+    if (!res) return;
+    document.getElementById('cc-eId').value = res.id;
+    document.getElementById('cc-eStatus').value = res.status || 'Payé';
+    document.getElementById('cc-eDate').value = res.pickupDate || '';
+    document.getElementById('cc-eTime').value = res.pickupTime || '';
+    document.getElementById('cc-eName').value = res.customerName || '';
+    document.getElementById('cc-eEmail').value = res.customerEmail || '';
+    document.getElementById('ccEditModal').style.display = 'block';
+}
+
+function closeCCEditModal() { document.getElementById('ccEditModal').style.display = 'none'; }
+
+async function submitEditCC(event) {
+    event.preventDefault();
+    const id = document.getElementById('cc-eId').value;
+    const order = allCCOrders.find(r => r.id === id);
+    if(!order) return;
+
+    order.status = document.getElementById('cc-eStatus').value;
+    order.pickupDate = document.getElementById('cc-eDate').value;
+    order.pickupTime = document.getElementById('cc-eTime').value;
+    order.customerName = document.getElementById('cc-eName').value;
+    order.customerEmail = document.getElementById('cc-eEmail').value;
+
+    const res = await fetch('/api/click-collect/admin/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(order)
+    });
+
+    if (res.ok) {
+        closeCCEditModal();
+        fetchCCOrders();
+    } else {
+        alert("Erreur lors de la modification.");
+    }
+}
+
+// --- GESTION DES PARAMÈTRES AVANCÉS ---
+async function loadSettings() {
+    const sRes = await fetch('/api/admin/settings');
+    if (sRes.ok) {
+        const s = await sRes.json();
+        document.getElementById('set_totalSeats').value = s.totalSeats || 30;
+        document.getElementById('set_interiorSeats').value = s.interiorSeats || '';
+        document.getElementById('set_terraceSeats').value = s.terraceSeats || '';
+        document.getElementById('set_tables2').value = s.tables2 || '';
+        document.getElementById('set_tables4').value = s.tables4 || '';
+        document.getElementById('set_tables6').value = s.tables6 || '';
+        document.getElementById('set_combinable').checked = s.combinableTables !== false;
+        document.getElementById('set_avgDuration').value = s.avgDuration || 90;
+        document.getElementById('set_lateTolerance').value = s.lateTolerance || 15;
+        document.getElementById('set_noShowRate').value = s.noShowRate || 5;
+        document.getElementById('set_lateRate').value = s.lateRate || 10;
+        document.getElementById('set_walkInMargin').value = s.walkInMargin || 10;
+        document.getElementById('set_maxGroup').value = s.maxGroupSize || 8;
+    } else if (sRes.status === 401) {
+        window.location.href = '/login';
+    }
+}
+
+function openSettingsModal() { document.getElementById('settingsModal').style.display = 'block'; }
+function closeSettingsModal() { document.getElementById('settingsModal').style.display = 'none'; }
+
+async function saveAdvancedSettings(event) {
+    event.preventDefault();
+    const settingsData = {
+        totalSeats: parseInt(document.getElementById('set_totalSeats').value) || 0,
+        interiorSeats: parseInt(document.getElementById('set_interiorSeats').value) || 0,
+        terraceSeats: parseInt(document.getElementById('set_terraceSeats').value) || 0,
+        tables2: parseInt(document.getElementById('set_tables2').value) || 0,
+        tables4: parseInt(document.getElementById('set_tables4').value) || 0,
+        tables6: parseInt(document.getElementById('set_tables6').value) || 0,
+        combinableTables: document.getElementById('set_combinable').checked,
+        avgDuration: parseInt(document.getElementById('set_avgDuration').value) || 90,
+        lateTolerance: parseInt(document.getElementById('set_lateTolerance').value) || 15,
+        noShowRate: parseInt(document.getElementById('set_noShowRate').value) || 0,
+        lateRate: parseInt(document.getElementById('set_lateRate').value) || 0,
+        walkInMargin: parseInt(document.getElementById('set_walkInMargin').value) || 0,
+        maxGroupSize: parseInt(document.getElementById('set_maxGroup').value) || 8
+    };
+
+    const res = await fetch('/api/admin/settings', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(settingsData)
+    });
+    
+    if (res.ok) {
+        closeSettingsModal();
+        alert("✅ Paramètres de réservation sauvegardés avec succès !");
+    } else if (res.status === 401) {
+        window.location.href = '/login';
+    } else {
+        alert("❌ Une erreur est survenue lors de la sauvegarde.");
+    }
+}
+
+// --- INITIALISATION ---
+async function loadTemplate(){
+    const res = await fetch('template.html');
+    const text = await res.text();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(text,'text/html');
+    document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+    document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+}
+
+window.onload = async () => {
+    loadTemplate();
+
+    const n = new Date();
+    const todayStr = `${String(n.getDate()).padStart(2,'0')}/${String(n.getMonth()+1).padStart(2,'0')}/${n.getFullYear()}`;
+    document.getElementById('filterDate').value = todayStr;
+
+    loadSettings();
+    
+    // Chargement initial
+    await Promise.all([fetchReservations(), fetchCCOrders()]);
+    isInitialLoad = false; // Fin du chargement initial (pour activer les alertes sonores sur les prochaines modifs)
+
+    // Polling toutes les 15 secondes pour intercepter les mises à jour sans dépendre uniquement des websockets
+    setInterval(() => {
+        fetchReservations();
+        fetchCCOrders();
+    }, 15000);
+};
+</script>
+
+</body>
+</html>

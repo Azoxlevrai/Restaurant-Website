@@ -1,0 +1,22 @@
+User-agent: *
+Disallow: /admin.html
+Disallow: /admin-master.html
+Disallow: /horaire.html
+Disallow: /email.html
+Disallow: /login.html
+Disallow: /stripesettings.html
+Disallow: /metric.html
+Disallow: /api/
+Disallow: /private/
+Disallow: /ssl/
+Disallow: /styles/
+
+# Bloquer paramètres inutiles
+Disallow: /*?sort=
+Disallow: /*?filter=
+
+# Autoriser fichiers importants
+Allow: /assets/
+
+Sitemap: https://www.votresite.com/sitemap.xml
+```

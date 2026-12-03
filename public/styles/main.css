@@ -1,0 +1,129 @@
+/* =========================================
+   0. VARIABLES CSS (Valeurs par défaut)
+   Ces valeurs seront écrasées par ton variable.js s'il est chargé
+   ========================================= */
+:root {
+    --vert-italie: #009246;
+    --rouge-italie: #CE2B37;
+    --rouge-fonce: #A1222B;
+}
+
+/* =========================================
+   1. GLOBAL LAYOUT (Fixes the footer)
+   ========================================= */
+body { 
+    font-family: 'Segoe UI', sans-serif; 
+    margin: 0; 
+    background-color: #F9F9F9; /* Clean off-white */
+    color: #333; 
+    /* The 3 lines below force the body to be full-screen height */
+    display: flex; 
+    flex-direction: column; 
+    min-height: 100vh; 
+}
+
+/* This allows the main content to stretch, pushing the footer down */
+main {
+    flex: 1 0 auto; 
+}
+
+/* =========================================
+   2. NAVIGATION
+   ========================================= */
+nav { 
+    background: var(--vert-italie); /* Remplacé par la variable */
+    color: white; 
+    padding: 1rem 2rem; 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    position: sticky; 
+    top: 0; 
+    z-index: 1000; 
+}
+
+nav .logo {
+    font-size: 1.5rem; 
+    font-weight: bold; 
+    color: #FFFFFF; /* Bright White */
+}
+
+.nav-links { 
+    display: flex; 
+    align-items: center; 
+    list-style: none; 
+    margin: 0;
+    padding: 0;
+}
+
+.nav-links li {
+    margin-left: 20px;
+}
+
+.nav-links a { 
+    color: white; 
+    text-decoration: none; 
+    transition: color 0.3s; 
+}
+
+.nav-links a:hover { 
+    color: var(--rouge-italie); /* Remplacé par la variable */
+}
+
+.btn-reserve { 
+    background: var(--rouge-italie); /* Remplacé par la variable */
+    padding: 8px 16px; 
+    border-radius: 5px; 
+    font-weight: bold; 
+    color: white !important; 
+    transition: background 0.3s;
+}
+
+.btn-reserve:hover { 
+    background: var(--rouge-fonce) !important; /* Remplacé par la variable */
+}
+
+/* =========================================
+   3. FOOTER
+   ========================================= */
+#footer-placeholder {
+    flex-shrink: 0;
+    background: var(--vert-italie); /* Remplacé par la variable */
+}
+
+footer { 
+    background: var(--vert-italie); /* Remplacé par la variable */
+    color: #FFFFFF; 
+    text-align: center; 
+    padding: 2rem 0; 
+    margin: 0; 
+}
+
+/* =========================================
+   4. MOBILE RESPONSIVENESS
+   ========================================= */
+@media (max-width: 768px) {
+    nav { 
+        flex-direction: column; 
+        padding: 1rem; 
+        gap: 10px;
+    }
+    .nav-links { 
+        flex-direction: row; /* Affichage de gauche à droite */
+        flex-wrap: wrap; /* Retour à la ligne si pas assez de place */
+        justify-content: center;
+        width: 100%; 
+        margin-top: 0.5rem; 
+        gap: 15px; 
+    }
+    .nav-links li { 
+        margin-left: 0; 
+        width: auto; /* Retire la largeur 100% qui forçait l'empilement */
+        text-align: center; 
+    }
+    .btn-reserve { 
+        width: auto; /* Permet au bouton de garder sa taille naturelle */
+        box-sizing: border-box; 
+    }
+    
+}

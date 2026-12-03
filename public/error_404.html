@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        /* 404 Specific Styling */
+        .error-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 4rem 20px;
+            min-height: 50vh;
+        }
+        
+        .error-code {
+            font-size: 8rem;
+            font-weight: bold;
+            color: #f39c12; /* Theme golden/orange */
+            margin: 0;
+            line-height: 1;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .error-title {
+            font-size: 2.5rem;
+            color: #2c3e50; /* Theme dark blue */
+            margin-top: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .error-message {
+            font-size: 1.2rem;
+            color: #7f8c8d;
+            max-width: 600px;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+        
+        .btn-home {
+            background: #f39c12;
+            color: white;
+            padding: 12px 30px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: background 0.3s;
+            display: inline-block;
+        }
+        
+        .btn-home:hover {
+            background: #e67e22;
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            .error-code { font-size: 6rem; }
+            .error-title { font-size: 2rem; }
+            .error-message { font-size: 1.1rem; }
+            .error-container { padding: 2rem 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Dynamic Header -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content centered -->
+    <main style="flex: 1; display: flex; align-items: center; justify-content: center;">
+        <section class="error-container">
+            <h1 class="error-code">404</h1>
+            <h2 class="error-title">Plat introuvable</h2>
+            <p class="error-message">Oups ! Il semblerait que la page que vous recherchez ne soit plus à la carte. Peut-être a-t-elle été dévorée ou l'URL est-elle incorrecte ?</p>
+            <a href="/" class="btn-home">Retourner à l'accueil</a>
+        </section>
+    </main>
+
+    <!-- Dynamic Footer -->
+    <div id="footer-placeholder"></div>
+
+    <script>
+        // 1. Template Loader Logic (Reused from index.html)
+        async function loadTemplate() {
+            try {
+                const response = await fetch('template.html');
+                if (response.ok) {
+                    const text = await response.text();
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(text, 'text/html');
+                    
+                    document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+                    document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+                }
+            } catch (err) {
+                console.error("Erreur de chargement du template:", err);
+            }
+        }
+
+        loadTemplate();
+    </script>
+</body>
+</html>

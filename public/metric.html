@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+    
+    <!-- Importation de Chart.js pour les graphiques -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body { background-color: #fdfaf5; margin: 0; display: flex; flex-direction: column; min-height: 100vh; }
+
+        .admin-container { max-width: 80%; width: 100%; margin: 30px auto; padding: 30px; border-radius: 8px; flex: 1; box-sizing: border-box; background: white; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+
+        .controls-top { display: flex; gap: 15px; padding: 15px 0; border-bottom: 2px solid #e0e0e0; flex-wrap: wrap; margin-bottom: 30px; align-items: center; }
+        
+        .btn-back { background: #34495e; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none; font-weight: bold; font-size: 0.9rem; transition: background 0.2s; }
+        .btn-back:hover { background: #2c3e50; }
+
+        /* Styles pour les filtres */
+        .filter-controls { display: flex; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+        .btn-filter { background: #ecf0f1; border: 1px solid #bdc3c7; padding: 8px 15px; border-radius: 5px; cursor: pointer; color: #2c3e50; font-size: 0.9rem; transition: all 0.2s; }
+        .btn-filter:hover { background: #bdc3c7; }
+        .btn-filter.active { background: #f39c12; color: white; border-color: #e67e22; font-weight: bold; }
+
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px; }
+        
+        .metric-card { background: #f9f9f9; padding: 25px 20px; border-radius: 8px; text-align: center; border-bottom: 4px solid #f39c12; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .metric-card:nth-child(2) { border-bottom-color: #27ae60; }
+
+        .metric-card h3 { margin: 0 0 10px 0; color: #7f8c8d; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px; }
+        .metric-card .value { font-size: 2.8rem; font-weight: bold; color: #2c3e50; margin: 0; }
+        .metric-card .sub-value { font-size: 0.9rem; color: #95a5a6; margin-top: 8px; }
+
+        .details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; }
+        
+        .details-section { background: white; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; margin-bottom: 30px; }
+        .details-section h3 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;}
+        
+        .data-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f1f1f1; }
+        .data-row:last-child { border-bottom: none; }
+        .data-label { font-weight: bold; color: #34495e; font-size: 1rem; word-break: break-all; padding-right: 15px;}
+        
+        .data-actions { display: flex; align-items: center; gap: 10px; }
+        .data-value { background: #f39c12; color: white; padding: 4px 12px; border-radius: 15px; font-size: 0.85rem; font-weight: bold; white-space: nowrap;}
+        .value-clicks { background: #2980b9; }
+
+        .eye-icon { cursor: pointer; font-size: 1.2rem; transition: transform 0.2s; filter: grayscale(100%); opacity: 0.7;}
+        .eye-icon:hover { transform: scale(1.2); filter: none; opacity: 1;}
+
+        .chart-container { position: relative; height: 350px; width: 100%; }
+
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+        .modal-content { background: white; margin: 5% auto; padding: 30px; border-radius: 8px; width: 700px; max-width: 95%; box-sizing: border-box; position: relative; }
+
+        @media (max-width: 768px) {
+            .admin-container { max-width: 95%; padding: 15px; }
+            .details-grid { grid-template-columns: 1fr; }
+            .filter-controls { margin-left: 0; width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="header-placeholder"></div>
+
+<main class="admin-container">
+    <div class="controls-top">
+        <a href="admin" class="btn-back">&#10094; Retour au Tableau de Bord</a>
+        
+        <div class="filter-controls">
+            <button class="btn-filter" data-days="1" onclick="applyFilter(1, this)">Aujourd'hui</button>
+            <button class="btn-filter" data-days="7" onclick="applyFilter(7, this)">7 Jours</button>
+            <button class="btn-filter" data-days="30" onclick="applyFilter(30, this)">30 Jours</button>
+            <button class="btn-filter" data-days="365" onclick="applyFilter(365, this)">12 Mois</button>
+            <button class="btn-filter active" data-days="all" onclick="applyFilter('all', this)">Tout</button>
+        </div>
+    </div>
+
+    <h1 style="color: #2c3e50; margin-top: 0;">📊 Statistiques de fréquentation</h1>
+    <p style="color: #7f8c8d; margin-bottom: 30px;">Ces données sont collectées de manière anonyme et stockées en sécurité dans la base de données.</p>
+
+    <!-- Graphique Principal -->
+    <div class="details-section">
+        <h3>Tendance (Pages Vues) <span>📈</span></h3>
+        <div class="chart-container">
+            <canvas id="mainChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Cartes de résumé global -->
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <h3>Total Pages Vues</h3>
+            <p class="value" id="m-views">0</p>
+            <p class="sub-value" id="m-views-label">Total sur la période</p>
+        </div>
+        <div class="metric-card">
+            <h3>Temps Moyen (par page)</h3>
+            <p class="value" id="m-avg-time">0s</p>
+            <p class="sub-value" id="m-total-time">Temps total : 0s</p>
+        </div>
+    </div>
+
+    <!-- Listes détaillées -->
+    <div class="details-grid">
+        <!-- Pages les plus vues -->
+        <div class="details-section">
+            <h3>Top Pages Vues <span>👁️</span></h3>
+            <div id="pages-list">
+                <p style="color: #7f8c8d;">Chargement des données...</p>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<div id="footer-placeholder"></div>
+
+<!-- Modal pour les graphiques spécifiques -->
+<div id="graphModal" class="modal">
+    <div class="modal-content">
+        <span style="float:right; cursor:pointer; font-size:24px;" onclick="closeGraphModal()">&times;</span>
+        <h2 id="graphModalTitle" style="color: #2c3e50; margin-top: 0;"></h2>
+        <div class="chart-container">
+            <canvas id="detailChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    let mainChartInstance = null;
+    let detailChartInstance = null;
+    let currentFilteredDaily = [];
+
+    // Pages admin à ignorer dans les statistiques
+    const excludedPages = [
+        '/admin', '/admin.html', '/admin-master', '/admin-master.html',
+        '/login', '/login.html', 
+        '/horaire', '/horaire.html', 
+        '/metric', '/metric.html', 
+        '/email', '/email.html','/stripesettings','/stripesettings.html'
+    ];
+
+    // Clics (boutons) à ignorer dans les statistiques
+    const excludedClicks = [
+        "Aujourd'hui", "7 Jours", "30 Jours", "12 Mois", "Tout"
+    ];
+
+    async function loadTemplate() {
+        try {
+            const res = await fetch('template.html');
+            const text = await res.text();
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(text, 'text/html');
+            document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+            document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+        } catch (err) {
+            console.error("Erreur template:", err);
+        }
+    }
+
+    function formatTime(totalSeconds) {
+        if (totalSeconds < 60) return totalSeconds + 's';
+        const m = Math.floor(totalSeconds / 60);
+        const s = totalSeconds % 60;
+        if (m > 59) {
+            const h = Math.floor(m / 60);
+            const remainingM = m % 60;
+            return `${h}h ${remainingM}m`;
+        }
+        return `${m}m ${s}s`;
+    }
+
+    // Fonction de nettoyage des données pour supprimer les vues/clics admin
+    function sanitizeData(dayData) {
+        let cleanPages = {};
+        let cleanClicks = {};
+        let realPageViewsCount = 0;
+
+        if (dayData.pagesViewed) {
+            for (let page in dayData.pagesViewed) {
+                if (!excludedPages.includes(page)) {
+                    cleanPages[page] = dayData.pagesViewed[page];
+                    realPageViewsCount += dayData.pagesViewed[page]; // On recompte les pages valides
+                }
+            }
+        }
+        
+        if (dayData.totalClicks) {
+            for (let click in dayData.totalClicks) {
+                if (!excludedClicks.includes(click)) {
+                    cleanClicks[click] = dayData.totalClicks[click];
+                }
+            }
+        }
+
+        return {
+            ...dayData,
+            totalPageViews: realPageViewsCount, // Le total n'inclut plus les pages admin
+            pagesViewed: cleanPages,
+            totalClicks: cleanClicks
+        };
+    }
+
+    async function fetchMetrics() {
+        try {
+            const res = await fetch('/api/admin/metrics');
+            if (res.ok) {
+                let data = await res.json();
+                
+                // Nettoyage immédiat des données admin avant tout affichage ou calcul
+                data.main = sanitizeData(data.main);
+                data.daily = data.daily.map(sanitizeData);
+
+                window.metricsData = data; 
+                
+                const allBtn = document.querySelector('.btn-filter[data-days="all"]');
+                applyFilter('all', allBtn);
+            } else if (res.status === 401) {
+                window.location.href = '/login';
+            }
+        } catch (err) {
+            console.error("Erreur lors de la récupération des métriques:", err);
+        }
+    }
+
+    function aggregateData(dailyData) {
+        let totalPageViews = 0;
+        let totalTimeSeconds = 0;
+        let sessionCount = 0;
+        let pagesViewed = {};
+        let totalClicks = {};
+
+        dailyData.forEach(day => {
+            totalPageViews += day.totalPageViews || 0;
+            totalTimeSeconds += day.totalTimeSeconds || 0;
+            sessionCount += day.sessionCount || 0;
+
+            if (day.pagesViewed) {
+                for (let page in day.pagesViewed) {
+                    pagesViewed[page] = (pagesViewed[page] || 0) + day.pagesViewed[page];
+                }
+            }
+            
+            if (day.totalClicks) {
+                for (let click in day.totalClicks) {
+                    totalClicks[click] = (totalClicks[click] || 0) + day.totalClicks[click];
+                }
+            }
+        });
+
+        return { totalPageViews, totalTimeSeconds, sessionCount, pagesViewed, totalClicks };
+    }
+
+    function applyFilter(days, btnElement) {
+        if(btnElement) {
+            document.querySelectorAll('.btn-filter').forEach(btn => btn.classList.remove('active'));
+            btnElement.classList.add('active');
+        }
+
+        let filteredDaily = window.metricsData.daily;
+        let computedMain = window.metricsData.main;
+
+        if (days !== 'all') {
+            const cutoffDate = new Date();
+            cutoffDate.setDate(cutoffDate.getDate() - days + 1); 
+
+            const year = cutoffDate.getFullYear();
+            const month = String(cutoffDate.getMonth() + 1).padStart(2, '0');
+            const day = String(cutoffDate.getDate()).padStart(2, '0');
+            const cutoffStr = `${year}-${month}-${day}`;
+
+            filteredDaily = window.metricsData.daily.filter(d => d.id >= cutoffStr);
+            computedMain = aggregateData(filteredDaily);
+            
+            document.getElementById('m-views-label').innerText = `Total sur ${days} jour(s)`;
+        } else {
+            // Même pour "Tout", on recalcule à partir des jours nettoyés pour que le total 
+            // affiché corresponde à l'addition exacte des pages non-admin.
+            computedMain = aggregateData(filteredDaily);
+            document.getElementById('m-views-label').innerText = `Total historique`;
+        }
+
+        window.currentFilteredDaily = filteredDaily;
+        
+        renderMetrics(computedMain);
+        renderMainChart(filteredDaily);
+    }
+
+    function renderMainChart(dailyData) {
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        const labels = dailyData.map(d => d.id);
+        const data = dailyData.map(d => d.totalPageViews);
+
+        if (mainChartInstance) mainChartInstance.destroy();
+
+        mainChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Pages Vues (Quotidien)',
+                    data: data,
+                    borderColor: '#f39c12',
+                    backgroundColor: 'rgba(243, 156, 18, 0.2)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.3,
+                    pointBackgroundColor: '#e67e22',
+                    pointRadius: 4
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { precision: 0, stepSize: 1 } } }
+            }
+        });
+    }
+
+    function showGraph(type, key) {
+        const title = type === 'page' ? `Vues pour la page: ${key}` : `Clics sur le bouton: "${key}"`;
+        document.getElementById('graphModalTitle').innerText = title;
+        document.getElementById('graphModal').style.display = 'block';
+
+        const ctx = document.getElementById('detailChart').getContext('2d');
+        const labels = window.currentFilteredDaily.map(d => d.id);
+        
+        const data = window.currentFilteredDaily.map(d => {
+            if (type === 'page') return (d.pagesViewed && d.pagesViewed[key]) ? d.pagesViewed[key] : 0;
+            if (type === 'click') return (d.totalClicks && d.totalClicks[key]) ? d.totalClicks[key] : 0;
+            return 0;
+        });
+
+        if (detailChartInstance) detailChartInstance.destroy();
+
+        detailChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: title,
+                    data: data,
+                    backgroundColor: type === 'page' ? '#27ae60' : '#2980b9',
+                    borderRadius: 4
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { precision: 0, stepSize: 1 } } }
+            }
+        });
+    }
+
+    function closeGraphModal() {
+        document.getElementById('graphModal').style.display = 'none';
+    }
+
+    window.onclick = function(event) {
+        const modal = document.getElementById('graphModal');
+        if (event.target === modal) {
+            modal.style.display = "none";
+        }
+    }
+
+    function renderMetrics(mainData) {
+        const totalViews = mainData.totalPageViews || 0;
+        document.getElementById('m-views').innerText = totalViews;
+        
+        const totalSec = mainData.totalTimeSeconds || 0;
+        const divisor = totalViews > 0 ? totalViews : 1; 
+        const avgSec = Math.floor(totalSec / divisor);
+        
+        document.getElementById('m-avg-time').innerText = formatTime(avgSec);
+        document.getElementById('m-total-time').innerText = `Temps total cumulé : ${formatTime(totalSec)}`;
+
+        const pagesList = document.getElementById('pages-list');
+        pagesList.innerHTML = ''; 
+        const sortedPages = Object.entries(mainData.pagesViewed || {}).sort((a, b) => b[1] - a[1]);
+        
+        if (sortedPages.length === 0) {
+            pagesList.innerHTML = '<p style="color:#7f8c8d; font-style: italic;">Aucune donnée pour cette période.</p>';
+        } else {
+            sortedPages.forEach(([page, count]) => {
+                const displayPage = page === '/' ? '/ (Accueil)' : page;
+                const safeKey = page.replace(/'/g, "\\'"); 
+                pagesList.innerHTML += `
+                    <div class="data-row">
+                        <span class="data-label">${displayPage}</span>
+                        <div class="data-actions">
+                            <span class="data-value">${count} vues</span>
+                            <span class="eye-icon" title="Voir l'historique" onclick="showGraph('page', '${safeKey}')">👁️</span>
+                        </div>
+                    </div>`;
+            });
+        }
+    }
+
+    window.onload = () => {
+        loadTemplate();
+        fetchMetrics();
+    };
+</script>
+
+</body>
+</html>

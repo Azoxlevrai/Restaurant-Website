@@ -1,0 +1,5 @@
+Name: Bœuf Sauté Au Basilic
+Price: 
+Description: 
+Section: default
+Image: image_20260521_113049

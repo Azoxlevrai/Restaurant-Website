@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        body {
+            background-color: #fdfaf5;
+        }
+        .legal-container {
+            max-width: 800px;
+            margin: 4rem auto;
+            padding: 3rem;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            line-height: 1.6;
+            color: #2c3e50;
+            position: relative;
+        }
+        .legal-container h1 {
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            border-bottom: 2px solid #f39c12;
+            padding-bottom: 10px;
+        }
+        .legal-container h2 {
+            font-size: 1.5rem;
+            color: #f39c12;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* Edit Buttons Styling */
+        .edit-btn {
+            display: none;
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background-color: #34495e;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 10;
+            transition: background 0.3s;
+        }
+        .edit-btn:hover { background-color: #2c3e50; }
+        .edit-btn.save-mode { background-color: #27ae60; }
+        .edit-btn.save-mode:hover { background-color: #219653; }
+
+        .edit-section-box {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .input-title {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+        .textarea-content {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        .delete-section-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .add-section-btn {
+            background: #f39c12;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header-placeholder"></div>
+
+    <main style="flex: 1;">
+        <section class="legal-container">
+            <button id="edit-privacy-btn" class="edit-btn">Modifier</button>
+            <h1>Politique de Confidentialité</h1>
+            
+            <div id="privacy-content" style="margin-top: 2rem;">
+                <!-- Chargé dynamiquement -->
+            </div>
+        </section>
+    </main>
+
+    <div id="footer-placeholder"></div>
+
+    <script>
+        let privacyData = [];
+        let isEditMode = false;
+
+        const defaultPrivacyData = [
+            {
+                title: "Préambule",
+                content: "La présente politique de confidentialité a pour but d'informer les utilisateurs du site sur la manière dont leurs données personnelles sont collectées, traitées et protégées, conformément au Règlement Général sur la Protection des Données (RGPD) et à la loi Informatique et Libertés."
+            },
+            {
+                title: "Données personnelles collectées",
+                content: "Dans le cadre de l'utilisation de notre site, notamment lors d'une réservation ou de l'inscription à notre newsletter, nous pouvons être amenés à collecter les données suivantes :\n- Nom et prénom\n- Adresse e-mail\n- Numéro de téléphone\n- Informations relatives à votre réservation (date, heure, nombre de personnes)"
+            },
+            {
+                title: "Finalité de la collecte",
+                content: "Vos données sont collectées pour les finalités suivantes :\n- Gestion des réservations : Pour confirmer votre table, vous contacter en cas de besoin.\n- Communications marketing : Si vous avez donné votre consentement explicite, pour vous envoyer notre newsletter et nos offres promotionnelles."
+            },
+            {
+                title: "Durée de conservation",
+                content: "Vos données personnelles sont conservées uniquement le temps nécessaire aux finalités pour lesquelles elles ont été collectées :\n- Données de réservation : 1 an après la date de votre venue (archivage comptable de 10 ans géré automatiquement).\n- Données marketing (newsletter) : 3 ans à compter du dernier contact ou jusqu'à votre désinscription."
+            },
+            {
+                title: "Partage des données",
+                content: "Vos données personnelles sont strictement confidentielles. Elles ne sont ni vendues, ni louées à des tiers. Elles ne sont accessibles qu'au personnel habilité du restaurant et à notre prestataire technique mandaté pour la maintenance."
+            },
+            {
+                title: "Vos droits",
+                content: "Conformément à la réglementation en vigueur, vous disposez d'un droit d'accès, de rectification, d'effacement et d'opposition. Pour exercer ces droits, contactez notre service technique délégué : urara.studio.contact@gmail.com."
+            }
+        ];
+
+        async function loadTemplate() {
+            try {
+                const response = await fetch('template.html');
+                const text = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+                document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+            } catch (err) { console.error("Erreur template:", err); }
+        }
+
+        async function loadPrivacyText() {
+            try {
+                const response = await fetch('assets/privacy.json');
+                if (response.ok) {
+                    privacyData = await response.json();
+                } else {
+                    privacyData = JSON.parse(JSON.stringify(defaultPrivacyData));
+                }
+            } catch (err) {
+                privacyData = JSON.parse(JSON.stringify(defaultPrivacyData));
+            }
+            renderReadMode();
+        }
+
+        function renderReadMode() {
+            const container = document.getElementById('privacy-content');
+            container.innerHTML = '';
+            privacyData.forEach((section, index) => {
+                container.insertAdjacentHTML('beforeend', `
+                    <div class="legal-section">
+                        <h2>${index + 1}. ${section.title}</h2>
+                        <p style="white-space: pre-wrap;">${section.content}</p>
+                    </div>
+                `);
+            });
+        }
+
+        function renderEditMode() {
+            const container = document.getElementById('privacy-content');
+            container.innerHTML = '';
+            privacyData.forEach((section, index) => {
+                container.insertAdjacentHTML('beforeend', `
+                    <div class="edit-section-box">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <strong>Section ${index + 1}</strong>
+                            <button class="delete-section-btn" onclick="deleteSection(${index})">Supprimer</button>
+                        </div>
+                        <input type="text" class="input-title" id="title-${index}" value="${section.title}">
+                        <textarea class="textarea-content" id="content-${index}">${section.content}</textarea>
+                    </div>
+                `);
+            });
+            container.insertAdjacentHTML('beforeend', `<button class="add-section-btn" onclick="addSection()">+ Ajouter une section</button>`);
+        }
+
+        function syncEditData() {
+            privacyData.forEach((section, index) => {
+                const t = document.getElementById(`title-${index}`);
+                const c = document.getElementById(`content-${index}`);
+                if (t && c) {
+                    section.title = t.value;
+                    section.content = c.value;
+                }
+            });
+        }
+
+        window.deleteSection = (i) => { syncEditData(); privacyData.splice(i, 1); renderEditMode(); };
+        window.addSection = () => { syncEditData(); privacyData.push({ title: "Nouveau titre", content: "" }); renderEditMode(); };
+
+        async function setupAdminFeatures() {
+            try {
+                const res = await fetch('/api/admin/status');
+                const data = await res.json();
+                if (data.isAdmin) {
+                    const btn = document.getElementById('edit-privacy-btn');
+                    btn.style.display = 'block';
+                    btn.addEventListener('click', async () => {
+                        if (!isEditMode) {
+                            isEditMode = true;
+                            renderEditMode();
+                            btn.textContent = 'Enregistrer';
+                            btn.classList.add('save-mode');
+                        } else {
+                            syncEditData();
+                            const saveRes = await fetch('/api/admin/privacy', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ data: privacyData })
+                            });
+                            if (saveRes.ok) {
+                                isEditMode = false;
+                                renderReadMode();
+                                btn.textContent = 'Modifier';
+                                btn.classList.remove('save-mode');
+                            }
+                        }
+                    });
+                }
+            } catch (err) {}
+        }
+
+        window.onload = () => { loadTemplate(); loadPrivacyText().then(setupAdminFeatures); };
+    </script>
+</body>
+</html>

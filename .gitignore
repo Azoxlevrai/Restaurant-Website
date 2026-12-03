@@ -1,0 +1,22 @@
+# Dependances
+node_modules/
+
+# Environnement et secrets
+.env
+.env.local
+.env.production
+
+# Donnees privees (bases de donnees, sessions, notes internes)
+private/
+
+# Certificats et cles SSL
+ssl/
+
+
+# Journaux
+*.log
+logs/
+
+# Fichiers systeme
+.DS_Store
+Thumbs.db

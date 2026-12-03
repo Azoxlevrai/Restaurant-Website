@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    
+    <!-- Optimisation LCP : Préchargement prioritaire de l'image de couverture -->
+    <link rel="preload" as="image" href="assets/Home_image_20260525_153758.avif" type="image/avif">
+    
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        /* Background Hero avec AVIF et fallback JPG */
+        .hero-bg {
+            background-color: #000;
+            background-image: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('assets/Home_image_20260525_153758.jpg');
+            background-image: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), -webkit-image-set(url('assets/Home_image_20260525_153758.avif') type('image/avif'), url('assets/Home_image_20260525_153758.jpg') type('image/jpeg'));
+            background-image: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), image-set(url('assets/Home_image_20260525_153758.avif') type('image/avif'), url('assets/Home_image_20260525_153758.jpg') type('image/jpeg'));
+            background-size: cover;
+            background-position: center;
+        }
+        .edit-btn {
+            display: none;
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 8px 15px;
+            background-color: #f39c12;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 10;
+        }
+        .edit-btn:hover {
+            background-color: #d68910;
+        }
+        #contact-textarea {
+            width: 100%;
+            height: 150px;
+            background: rgba(0,0,0,0.3);
+            color: white;
+            border: 1px solid #f39c12;
+            border-radius: 5px;
+            font-size: 1.2rem;
+            line-height: 1.8;
+            text-align: center;
+            font-family: inherit;
+            resize: vertical;
+            padding: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header-placeholder"></div>
+
+    <main style="flex: 1; display: flex; flex-direction: column;">
+        
+        <header class="hero hero-bg" style="flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; text-align: center; padding: 20px;">
+            
+            <h1 style="font-size: 3rem; margin-bottom: 2rem; color: #f39c12;">Contactez-nous</h1>
+            
+            <div style="position: relative; max-width: 600px; width: 100%;">
+                <button id="edit-contact-btn" class="edit-btn">Modifier</button>
+                <div id="contact-info" style="font-size: 1.2rem; line-height: 1.8; color: white; background: rgba(0, 0, 0, 0.5); padding: 2rem 3rem; border-radius: 10px; white-space: pre-wrap; text-align: center; border: 1px solid rgba(243, 156, 18, 0.5); box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+                    Chargement des coordonnées...
+                </div>
+            </div>
+
+        </header>
+
+    </main>
+
+    <div id="footer-placeholder"></div>
+
+    <script>
+        // 1. Logique de chargement du template
+        async function loadTemplate() {
+            try {
+                const response = await fetch('template.html');
+                const text = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                
+                document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+                document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+            } catch (err) {
+                console.error("Erreur lors du chargement du template :", err);
+            }
+        }
+
+        // 2. Logique de récupération de contact.txt
+        async function loadContactText() {
+            try {
+                const response = await fetch('assets/contact.txt');
+                if (response.ok) {
+                    const text = await response.text();
+                    document.getElementById('contact-info').textContent = text;
+                } else {
+                    document.getElementById('contact-info').innerHTML = "<p>Nos coordonnées sont en cours de mise à jour.</p>";
+                }
+            } catch (err) {
+                console.error("Erreur lors du chargement du texte de contact :", err);
+                document.getElementById('contact-info').innerHTML = "<p>Impossible de charger les informations de contact.</p>";
+            }
+        }
+
+        // 3. Vérification Admin & Logique d'édition
+        async function setupAdminFeatures() {
+            try {
+                const response = await fetch('/api/admin/status');
+                const data = await response.json();
+                
+                if (data.isAdmin) {
+                    const editBtn = document.getElementById('edit-contact-btn');
+                    const infoBox = document.getElementById('contact-info');
+                    
+                    editBtn.style.display = 'block';
+
+                    editBtn.addEventListener('click', async () => {
+                        if (editBtn.textContent === 'Modifier') {
+                            // Passage en mode édition
+                            const currentText = infoBox.textContent.trim();
+                            infoBox.innerHTML = `<textarea id="contact-textarea">${currentText}</textarea>`;
+                            editBtn.textContent = 'Enregistrer';
+                        } else {
+                            // Enregistrement des modifications
+                            const newText = document.getElementById('contact-textarea').value;
+                            try {
+                                const saveRes = await fetch('/api/admin/contact', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ text: newText })
+                                });
+                                
+                                if (saveRes.ok) {
+                                    infoBox.textContent = newText;
+                                    editBtn.textContent = 'Modifier';
+                                } else {
+                                    alert('Échec de l\'enregistrement. Veuillez réessayer.');
+                                }
+                            } catch (err) {
+                                console.error('Erreur lors de l\'enregistrement :', err);
+                            }
+                        }
+                    });
+                }
+            } catch (err) {
+                console.error("Erreur lors de la vérification du statut admin :", err);
+            }
+        }
+
+        // Initialisation de toutes les fonctions
+        loadTemplate();
+        loadContactText().then(() => {
+            // Vérification des fonctionnalités admin après le chargement du texte
+            setupAdminFeatures(); 
+        });
+    </script>
+</body>
+</html>

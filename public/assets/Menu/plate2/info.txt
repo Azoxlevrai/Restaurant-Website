@@ -1,0 +1,5 @@
+Name: Salade de Calamars
+Price: 
+Description: 
+Section: default
+Image: image_20260521_113111

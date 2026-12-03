@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        .container { max-width: 700px; margin: 20px auto 50px; padding: 30px; background: white; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .step-section { display: none; text-align: center; }
+        .step-section.active { display: block; }
+        
+        .security-icon { font-size: 3rem; margin-bottom: 20px; }
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 5px; color: #2c3e50; }
+        .form-group input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 4px; font-family: monospace; font-size: 1.1rem; box-sizing: border-box; }
+        
+        .btn-primary { background-color: #2c3e50; color: white; border: none; padding: 12px 25px; border-radius: 4px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: background 0.2s; width: 100%; }
+        .btn-primary:hover { background-color: #1a252f; }
+        .btn-warning { background-color: #f39c12; color: white; border: none; padding: 12px 25px; border-radius: 4px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: background 0.2s; width: 100%; margin-top: 10px;}
+        .btn-warning:hover { background-color: #d68910; }
+        
+        /* Bouton de suppression */
+        .btn-danger { background-color: #e74c3c; color: white; border: none; padding: 0 15px; border-radius: 4px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+        .btn-danger:hover { background-color: #c0392b; }
+        .btn-danger:disabled { background-color: #f5b7b1; cursor: not-allowed; }
+
+        .code-input { letter-spacing: 5px; text-align: center; font-size: 1.5rem !important; }
+        .alert { padding: 15px; margin-bottom: 20px; border-radius: 4px; text-align: center; }
+        .alert-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+
+        .info-box { background: #e8f8f5; border: 1px solid #a3e4d7; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: left; }
+        .info-box h4 { margin-top: 0; color: #117a65; }
+        .info-box p { font-size: 0.9rem; color: #148f77; margin-bottom: 10px; line-height: 1.4; }
+        .code-snippet { background: #111; color: #00ff00; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 0.9rem; word-break: break-all; display: inline-block; margin-top: 5px; }
+
+        /* Modale pour le code de sauvegarde */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 8px; width: 90%; max-width: 400px; text-align: center; }
+
+        /* Navigation retour */
+        .back-nav { max-width: 700px; margin: 20px auto 0; padding: 0 30px; }
+        .back-nav a { color: #f39c12; text-decoration: none; font-weight: bold; font-size: 1.1rem; transition: color 0.2s; }
+        .back-nav a:hover { color: #d68910; }
+    </style>
+</head>
+<body style="display:flex; flex-direction:column; min-height:100vh; background: #ecf0f1;">
+
+    <div id="header-placeholder"></div>
+
+    <div class="back-nav">
+        <a href="admin">⬅ Retour au tableau de bord</a>
+    </div>
+
+    <main style="flex: 1;">
+        <div class="container">
+            <h1 style="text-align: center; margin-top: 0; color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 15px;">Sécurité Stripe</h1>
+            
+            <div id="message-box"></div>
+
+            <div id="step-locked" class="step-section active">
+                <div class="security-icon">🔒</div>
+                <h3>Zone Hautement Sécurisée</h3>
+                <p style="color: #7f8c8d; line-height: 1.6; margin-bottom: 25px;">
+                    Cette section permet de configurer le compte bancaire sur lequel les revenus du Click & Collect seront virés.<br><br>
+                    Même en étant administrateur, un <b>code de sécurité à 6 chiffres</b> envoyé sur l'email du gérant est requis pour déverrouiller cette page.
+                </p>
+                <button class="btn-primary" onclick="requestAccessCode()">✉️ Demander mon code d'accès</button>
+            </div>
+
+            <div id="step-verify-access" class="step-section">
+                <div class="security-icon">📩</div>
+                <h3>Vérification d'identité</h3>
+                <p style="color: #7f8c8d; margin-bottom: 20px;">Un email contenant un code à 6 chiffres vient d'être envoyé. Veuillez le saisir ci-dessous.</p>
+                <div class="form-group">
+                    <input type="text" id="access-code-input" class="code-input" maxlength="6" placeholder="000000" autocomplete="off">
+                </div>
+                <button class="btn-primary" onclick="verifyAccessCode()">Déverrouiller la configuration</button>
+            </div>
+
+            <div id="step-config" class="step-section">
+                <div class="security-icon">💳</div>
+                
+                <div class="info-box">
+                    <h4>1. Paramétrage Financier</h4>
+                    <p>Pour récupérer et lier votre Clé Secrète :</p>
+                    <ol style="font-size: 0.9rem; color: #148f77; margin-bottom: 10px; padding-left: 20px; line-height: 1.4;">
+                        <li>Connectez-vous à votre Dashboard Stripe.</li>
+                        <li>Naviguez dans l'onglet <b>Développeurs</b>, puis dans <b>Clés API</b>.</li>
+                        <li>Cliquez sur le bouton <b>Créer une clé secrète</b> (une vérification par email ou par SMS vous sera demandée).</li>
+                        <li>Donnez-lui un nom, copiez la clé générée (elle commence par <b>sk_live_...</b> ou <b>sk_test_...</b>) et collez-la ci-dessous.</li>
+                    </ol>
+                    <div class="form-group">
+                        <label>Clé actuelle (Masquée) :</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="current-key-display" disabled style="flex: 1; background: #eee; color: #7f8c8d; text-align: center;">
+                            <button id="btn-del-stripe" class="btn-danger" onclick="toggleDeletion('stripe')" title="Marquer pour suppression">🗑️</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Nouvelle Clé Secrète :</label>
+                        <input type="password" id="new-stripe-key" placeholder="sk_..." autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <h4>2. Configuration du Webhook</h4>
+                    <p>Pour que les paiements soient validés automatiquement sur votre site :</p>
+                    <ol style="font-size: 0.9rem; color: #148f77; margin-bottom: 10px; padding-left: 20px; line-height: 1.4;">
+                        <li>Dans votre Dashboard Stripe, utilisez l'outil <b>Workbench</b> et cliquez sur l'onglet <b>Webhooks</b> (ou allez simplement dans <b>Développeurs > Webhooks</b>).</li>
+                        <li>Cliquez sur <b>Ajouter un endpoint</b> et collez cette URL précise :</li>
+                    </ol>
+                    <span class="code-snippet" id="webhook-url-display"></span>
+                    <ol start="3" style="font-size: 0.9rem; color: #148f77; margin-bottom: 10px; padding-left: 20px; line-height: 1.4;">
+                        <li>Sélectionnez les événements nécessaires (ex: <i>checkout.session.completed</i>) et cliquez sur <b>Ajouter l'endpoint</b>.</li>
+                        <li>Sélectionnez ensuite cet endpoint nouvellement créé. Sous l'intitulé "Secret de signature", cliquez sur <b>Cliquer pour révéler</b>.</li>
+                        <li>Copiez ce secret (qui commence par <b>whsec_...</b>) et collez-le ci-dessous.</li>
+                    </ol>
+                    <div class="form-group">
+                        <label>Secret Webhook actuel (Masqué) :</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="current-webhook-display" disabled style="flex: 1; background: #eee; color: #7f8c8d; text-align: center;">
+                            <button id="btn-del-webhook" class="btn-danger" onclick="toggleDeletion('webhook')" title="Marquer pour suppression">🗑️</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Nouveau Secret Webhook :</label>
+                        <input type="password" id="new-webhook-key" placeholder="whsec_..." autocomplete="off">
+                    </div>
+                </div>
+
+                <button class="btn-warning" onclick="initiateSave()">💾 Sauvegarder la configuration</button>
+            </div>
+        </div>
+    </main>
+
+    <div id="save-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="margin-top: 0; color: #2c3e50;">Signature Requise</h3>
+            <p style="color: #7f8c8d; font-size: 0.9rem;">Par mesure de sécurité financière, la modification requiert une nouvelle vérification. <b>Un nouveau code vient de vous être envoyé.</b></p>
+            
+            <input type="text" id="save-code-input" class="code-input" maxlength="6" placeholder="000000" style="width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; margin: 20px 0;">
+            
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-primary" style="background: #95a5a6;" onclick="closeSaveModal()">Annuler</button>
+                <button class="btn-primary" style="background: #27ae60;" onclick="confirmSave()">Valider la modification</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables d'état pour la suppression
+        let deleteStripeKey = false;
+        let deleteWebhookKey = false;
+
+        // Générer l'URL du webhook dynamiquement
+        document.getElementById('webhook-url-display').textContent = window.location.origin + '/api/payment/webhook';
+
+        function showMessage(msg, isError = false) {
+            const box = document.getElementById('message-box');
+            box.innerHTML = `<div class="alert ${isError ? 'alert-error' : 'alert-success'}">${msg}</div>`;
+            setTimeout(() => { box.innerHTML = ''; }, 5000);
+        }
+
+        function showStep(stepId) {
+            document.querySelectorAll('.step-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(stepId).classList.add('active');
+        }
+
+        async function requestAccessCode() {
+            try {
+                const res = await fetch('/api/admin/stripe/request-code', { method: 'POST' });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showStep('step-verify-access');
+                    showMessage("Code d'accès envoyé sur l'email administrateur.");
+                } else {
+                    showMessage(data.message || "Erreur lors de l'envoi du code.", true);
+                }
+            } catch (err) {
+                showMessage("Erreur de connexion au serveur.", true);
+            }
+        }
+
+        async function verifyAccessCode() {
+            const code = document.getElementById('access-code-input').value;
+            if (!code || code.length !== 6) return showMessage("Veuillez saisir les 6 chiffres.", true);
+
+            try {
+                const res = await fetch('/api/admin/stripe/verify-access', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    loadStripeConfig();
+                } else {
+                    showMessage(data.message || "Code invalide.", true);
+                }
+            } catch (err) {
+                showMessage("Erreur de connexion au serveur.", true);
+            }
+        }
+
+        function toggleDeletion(type) {
+            if (type === 'stripe') {
+                deleteStripeKey = !deleteStripeKey;
+                const input = document.getElementById('current-key-display');
+                const newKeyInput = document.getElementById('new-stripe-key');
+                if (deleteStripeKey) {
+                    input.dataset.original = input.value;
+                    input.value = "À SUPPRIMER À LA SAUVEGARDE";
+                    input.style.color = "#e74c3c";
+                    input.style.fontWeight = "bold";
+                    newKeyInput.disabled = true;
+                    newKeyInput.value = "";
+                } else {
+                    input.value = input.dataset.original;
+                    input.style.color = "#7f8c8d";
+                    input.style.fontWeight = "normal";
+                    newKeyInput.disabled = false;
+                }
+            } else if (type === 'webhook') {
+                deleteWebhookKey = !deleteWebhookKey;
+                const input = document.getElementById('current-webhook-display');
+                const newKeyInput = document.getElementById('new-webhook-key');
+                if (deleteWebhookKey) {
+                    input.dataset.original = input.value;
+                    input.value = "À SUPPRIMER À LA SAUVEGARDE";
+                    input.style.color = "#e74c3c";
+                    input.style.fontWeight = "bold";
+                    newKeyInput.disabled = true;
+                    newKeyInput.value = "";
+                } else {
+                    input.value = input.dataset.original;
+                    input.style.color = "#7f8c8d";
+                    input.style.fontWeight = "normal";
+                    newKeyInput.disabled = false;
+                }
+            }
+        }
+
+        async function loadStripeConfig() {
+            try {
+                const res = await fetch('/api/admin/stripe/config');
+                const data = await res.json();
+                
+                if (res.status === 403 && data.locked) {
+                    showStep('step-locked');
+                } else if (res.ok) {
+                    const hasKey = data.maskedKey && data.maskedKey !== "Non configurée";
+                    const hasWebhook = data.maskedWebhook && data.maskedWebhook !== "Non configuré";
+
+                    document.getElementById('current-key-display').value = data.maskedKey || "Non configurée";
+                    document.getElementById('current-webhook-display').value = data.maskedWebhook || "Non configuré";
+                    
+                    // Désactiver les boutons de suppression s'il n'y a rien à supprimer
+                    document.getElementById('btn-del-stripe').disabled = !hasKey;
+                    document.getElementById('btn-del-webhook').disabled = !hasWebhook;
+
+                    // Réinitialisation de l'état de suppression au chargement
+                    deleteStripeKey = false;
+                    deleteWebhookKey = false;
+                    document.getElementById('current-key-display').style.color = "#7f8c8d";
+                    document.getElementById('current-key-display').style.fontWeight = "normal";
+                    document.getElementById('current-webhook-display').style.color = "#7f8c8d";
+                    document.getElementById('current-webhook-display').style.fontWeight = "normal";
+                    document.getElementById('new-stripe-key').disabled = false;
+                    document.getElementById('new-webhook-key').disabled = false;
+
+                    showStep('step-config');
+                }
+            } catch (err) {
+                showMessage("Erreur de chargement.", true);
+            }
+        }
+
+        async function initiateSave() {
+            const newKey = document.getElementById('new-stripe-key').value.trim();
+            const newWebhook = document.getElementById('new-webhook-key').value.trim();
+            
+            // On vérifie qu'une action a bien été entreprise (ajout ou suppression)
+            if (!newKey && !newWebhook && !deleteStripeKey && !deleteWebhookKey) {
+                return showMessage("Veuillez effectuer au moins une modification.", true);
+            }
+
+            try {
+                const res = await fetch('/api/admin/stripe/request-code', { method: 'POST' });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    document.getElementById('save-code-input').value = '';
+                    document.getElementById('save-modal').style.display = 'flex';
+                } else {
+                    showMessage("Erreur d'envoi du code.", true);
+                }
+            } catch (err) {
+                showMessage("Erreur de connexion.", true);
+            }
+        }
+
+        function closeSaveModal() {
+            document.getElementById('save-modal').style.display = 'none';
+        }
+
+        async function confirmSave() {
+            const newKey = document.getElementById('new-stripe-key').value.trim();
+            const newWebhook = document.getElementById('new-webhook-key').value.trim();
+            const code = document.getElementById('save-code-input').value;
+
+            if (!code || code.length !== 6) return alert("Code invalide.");
+
+            try {
+                const res = await fetch('/api/admin/stripe/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        secretKey: newKey, 
+                        webhookSecret: newWebhook, 
+                        deleteSecretKey: deleteStripeKey,
+                        deleteWebhookSecret: deleteWebhookKey,
+                        code: code 
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    closeSaveModal();
+                    document.getElementById('new-stripe-key').value = '';
+                    document.getElementById('new-webhook-key').value = '';
+                    showMessage("Configuration Stripe mise à jour avec succès !");
+                    loadStripeConfig(); // Recharge pour afficher l'état actuel propre
+                } else {
+                    alert(data.message || "Code incorrect.");
+                }
+            } catch (err) {
+                alert("Erreur serveur.");
+            }
+        }
+
+        async function loadTemplate() {
+            try {
+                const response = await fetch('template.html');
+                const text = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+            } catch (err) { console.error("Error loading template"); }
+        }
+
+        async function init() {
+            await loadTemplate();
+            loadStripeConfig();
+        }
+
+        init();
+    </script>
+</body>
+</html>

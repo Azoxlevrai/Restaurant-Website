@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Éditeur du site",
+    "content": "Nom de l'entreprise : The Golden Plate\nForme juridique : SAS (Société par Actions Simplifiée) [To be completed]\nCapital social : 10 000 € [To be completed]\nAdresse du siège social : 123 Rue de la Gastronomie, 75000 Paris, France\nSIRET : 123 456 789 00012 [To be completed]\nRCS : Paris B 123 456 789 [To be completed]\nNuméro de TVA intracommunautaire : FR 12 345678901 [To be completed]\nTéléphone : +33 1 23 45 67 89\nEmail : contact@thegoldenplate.com"
+  },
+  {
+    "title": "Directeur de la publication",
+    "content": "Nom : Jane Doe [To be completed]"
+  },
+  {
+    "title": "Hébergement du site",
+    "content": "Nom de l'hébergeur : OVH SAS [To be completed]\nAdresse : 2 rue Kellermann, 59100 Roubaix, France\nTéléphone : 1007"
+  },
+  {
+    "title": "Propriété intellectuelle",
+    "content": "L'ensemble de ce site relève de la législation française et internationale sur le droit d'auteur et la propriété intellectuelle. Tous les droits de reproduction sont réservés, y compris pour les documents téléchargeables et les représentations iconographiques et photographiques. La reproduction de tout ou partie de ce site sur un support électronique quel qu'il soit est formellement interdite sauf autorisation expresse du directeur de la publication."
+  },
+  {
+    "title": "Protection des données personnelles (RGPD)",
+    "content": "Conformément à la loi \"Informatique et Libertés\" du 6 janvier 1978 modifiée et au Règlement Général sur la Protection des Données (RGPD), vous disposez d'un droit d'accès, de rectification, de portabilité, d'effacement de vos données personnelles, ainsi que d'un droit à la limitation du traitement.\n\nLe restaurant a mandaté son prestataire technique pour la gestion de ces demandes. Pour exercer vos droits de suppression ou de modification, vous pouvez adresser votre demande directement à notre service technique délégué à l'adresse email : urara.studio.contact@gmail.com."
+  },
+  {
+    "title": "Médiation de la consommation",
+    "content": "Conformément aux dispositions du Code de la consommation concernant le règlement amiable des litiges, le restaurant adhère au Service du Médiateur [Nom du médiateur] dont les coordonnées sont les suivantes : [Adresse du médiateur] - [Site web du médiateur]. Après démarche préalable écrite des consommateurs vis-à-vis du restaurant, le Service du Médiateur peut être saisi pour tout litige de consommation dont le règlement n'aurait pas abouti."
+  }
+]

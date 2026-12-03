@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <!-- Optimisations SEO (Search Engine Optimization) -->
+    <meta name="description" content="Découvrez Bibani Pizza, une pizzeria Italienne offrant une expérience culinaire exceptionnelle avec des produits locaux et de saison. Réservez votre table dès maintenant !">
+    <meta name="keywords" content="restaurant, pizzeria, cuisine Italienne, réservation, pizza">
+    
+    <!-- Optimisation LCP : Préchargement prioritaire de l'image de couverture -->
+    <link rel="preload" as="image" href="assets/Home_image_20260525_153758.avif" type="image/avif">
+
+    <!-- Favicon & Web App Manifest (Généré par favicon.io) -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    
+    <!-- Balises Open Graph pour les réseaux sociaux (Facebook, Twitter, etc.) -->
+    <meta property="og:title" content="Bibani Pizza | Pizzeria">
+    <meta property="og:description" content="Vivez une expérience culinaire inoubliable avec nos chefs de renommée mondiale.">
+    <meta property="og:image" content="assets/Home_image_20260525_153758.jpg">
+    <meta property="og:type" content="restaurant">
+    <meta property="og:locale" content="fr_FR">
+
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        /* Background Hero avec AVIF et fallback JPG */
+        .hero-bg {
+            background-color: #000;
+            background-image: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('assets/Home_image_20260525_153758.jpg');
+            background-image: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), -webkit-image-set(url('assets/Home_image_20260525_153758.avif') type('image/avif'), url('assets/Home_image_20260525_153758.jpg') type('image/jpeg'));
+            background-image: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), image-set(url('assets/Home_image_20260525_153758.avif') type('image/avif'), url('assets/Home_image_20260525_153758.jpg') type('image/jpeg'));
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* Edit Buttons Styling */
+        .edit-btn {
+            display: none;
+            position: absolute;
+            padding: 8px 15px;
+            background-color: #f39c12;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 10;
+        }
+        .edit-btn:hover { background-color: #d68910; }
+        
+        #about-textarea {
+            width: 100%;
+            height: 150px;
+            background: #f8f9fa;
+            color: #333;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            line-height: 1.8;
+            font-family: inherit;
+            resize: vertical;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .hero-edit-input {
+            width: 80%;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            border: 2px solid #f39c12;
+            border-radius: 5px;
+            text-align: center;
+            font-family: inherit;
+            margin-bottom: 1rem;
+            padding: 10px;
+        }
+        #hero-title-input { font-size: 2.5rem; font-weight: bold; }
+        #hero-subtitle-input { font-size: 1.2rem; resize: vertical; height: 80px;}
+
+        /* Schedule Section Styling */
+        .schedule-container {
+            max-width: 800px;
+            margin: 3rem auto;
+            padding: 2rem;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        .schedule-day {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 1.1rem;
+        }
+        .schedule-day:last-child {
+            border-bottom: none;
+        }
+        .schedule-day strong {
+            color: #2c3e50;
+            text-transform: capitalize;
+        }
+        .schedule-hours {
+            color: #7f8c8d;
+        }
+        .exceptions-box {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #fdfaf5;
+            border-left: 4px solid #f39c12;
+            text-align: left;
+        }
+        .exceptions-box h3 {
+            margin-top: 0;
+            color: #e67e22;
+            font-size: 1.2rem;
+        }
+        .exception-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+    </style>
+
+    <!-- Données Structurées pour Google (Schema.org) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Restaurant",
+      "name": "Bibani Pizza",
+      "image": "assets/Home_image_20260525_153758.jpg",
+      "@id": "",
+      "url": "https://www.votresite.com",
+      "telephone": "+33143314879",
+      "servesCuisine": "Pizzeria",
+      "acceptsReservations": "True",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "45 Rue Daubenton",
+        "addressLocality": "Paris",
+        "postalCode": "75005",
+        "addressCountry": "FR"
+      }
+    }
+    </script>
+</head>
+<body>
+
+    <div id="header-placeholder"></div>
+
+    <main style="flex: 1;">
+        <header id="hero-section" class="hero hero-bg" style="position: relative; height: 80vh; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; text-align: center; padding: 0 20px;">
+            
+            <button id="change-image-btn" class="edit-btn" style="top: 15px; right: 15px;">Modifier l'image</button>
+            <input type="file" id="image-upload" accept="image/*" style="display: none;">
+
+            <button id="edit-hero-btn" class="edit-btn" style="top: 15px; left: 15px;">Modifier le texte</button>
+
+            <h1 id="hero-title" style="font-size: 3.5rem; margin-bottom: 1rem;">Saveurs du Monde</h1>
+            <p id="hero-subtitle" style="font-size: 1.2rem; max-width: 600px; margin-bottom: 2rem;">Vivez une expérience culinaire exceptionnelle avec nos ingrédients de la ferme à la table et nos chefs de renommée mondiale.</p>
+            <a href="/menu" style="background: #f39c12; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">Voir Notre Menu</a>
+        </header>
+
+        <section class="container about" style="position: relative; max-width: 1000px; margin: 4rem auto 2rem; padding: 0 20px; text-align: center;">
+            <button id="edit-about-btn" class="edit-btn" style="top: 0; right: 20px;">Modifier</button>
+            
+            <h2 style="font-size: 2.5rem; color: #2c3e50;">À propos de nous</h2>
+            <div id="about-info" style="line-height: 1.8; font-size: 1.1rem; margin-top: 1rem; white-space: pre-wrap;">
+                Error Text Not Found.
+            </div>
+        </section>
+
+        <section class="container schedule-container">
+            <h2 style="font-size: 2.5rem; color: #2c3e50; margin-bottom: 1.5rem;">Nos Horaires</h2>
+            <div id="weekly-schedule-list">
+                <p style="color: #7f8c8d;">Chargement des horaires...</p>
+            </div>
+            <div id="exceptions-container" class="exceptions-box" style="display: none;">
+                <h3>Exceptions & Jours Fériés</h3>
+                <div id="exceptions-list"></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="footer-placeholder"></div>
+
+    <script>
+        // 1. Template Loader Logic
+        async function loadTemplate() {
+            try {
+                const response = await fetch('template.html');
+                const text = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                
+                document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+                document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+            } catch (err) {
+                console.error("Erreur de chargement du template:", err);
+            }
+        }
+
+        // 2. Fetch Text Logic
+        async function loadText(endpoint, elementId, defaultText) {
+            try {
+                const response = await fetch(endpoint);
+                if (response.ok) {
+                    const text = await response.text();
+                    document.getElementById(elementId).textContent = text;
+                } else if (defaultText) {
+                    document.getElementById(elementId).textContent = defaultText;
+                }
+            } catch (err) {
+                console.error(`Erreur de chargement du texte pour ${elementId}:`, err);
+                if (defaultText) document.getElementById(elementId).textContent = defaultText;
+            }
+        }
+
+        // 3. Logic to fetch and format schedule
+        function parseTimeSlots(data) {
+            const fermeHtml = '<span style="color: #e74c3c; font-weight: bold;">Fermé</span>';
+            
+            if (!data || data.length === 0) return fermeHtml;
+            
+            // Rétrocompatibilité : Ancien format avec le tableau de 48 booléens
+            if (data.length === 48 && typeof data[0] === 'boolean') {
+                let ranges = [];
+                let start = null;
+                for (let i = 0; i <= 48; i++) {
+                    if (data[i]) {
+                        if (start === null) start = i;
+                    } else {
+                        if (start !== null) {
+                            ranges.push(`<span style="color: #27ae60; font-weight: bold;">${formatTime(start)}</span> - <span style="color: #27ae60; font-weight: bold;">${formatTime(i)}</span>`);
+                            start = null;
+                        }
+                    }
+                }
+                return ranges.length > 0 ? ranges.join(' , ') : fermeHtml;
+            }
+
+            // Nouveau format : Tableau de plages horaires [{start: "09h00", end: "13h56"}]
+            if (Array.isArray(data) && data[0] && typeof data[0] === 'object') {
+                let ranges = data.filter(r => r.start && r.end).map(r => `<span style="color: #27ae60; font-weight: bold;">${r.start}</span> - <span style="color: #27ae60; font-weight: bold;">${r.end}</span>`);
+                return ranges.length > 0 ? ranges.join(' , ') : fermeHtml;
+            }
+            
+            return fermeHtml;
+        }
+
+        function formatTime(slotIndex) {
+            const hh = Math.floor(slotIndex / 2);
+            const mm = (slotIndex % 2 === 1) ? "30" : "00";
+            return `${hh}h${mm}`;
+        }
+
+        async function loadSchedule() {
+            try {
+                const response = await fetch('/api/admin/schedule');
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    const daysOrder = [1, 2, 3, 4, 5, 6, 0];
+                    const daysNames = {
+                        1: "lundi", 2: "mardi", 3: "mercredi", 
+                        4: "jeudi", 5: "vendredi", 6: "samedi", 0: "dimanche"
+                    };
+
+                    const weeklyContainer = document.getElementById('weekly-schedule-list');
+                    weeklyContainer.innerHTML = ''; 
+
+                    // Remplir les horaires hebdomadaires
+                    daysOrder.forEach(dayInt => {
+                        const dayName = daysNames[dayInt];
+                        const dayData = data.weekly && data.weekly[dayInt] ? data.weekly[dayInt] : [];
+                        const formattedHours = parseTimeSlots(dayData);
+
+                        const row = document.createElement('div');
+                        row.className = 'schedule-day';
+                        row.innerHTML = `<strong>${dayName}</strong> <span class="schedule-hours">${formattedHours}</span>`;
+                        weeklyContainer.appendChild(row);
+                    });
+
+                    // Remplir les exceptions
+                    if (data.special && Object.keys(data.special).length > 0) {
+                        const exceptionsContainer = document.getElementById('exceptions-container');
+                        const exceptionsList = document.getElementById('exceptions-list');
+                        exceptionsList.innerHTML = '';
+                        
+                        let hasValidExceptions = false;
+                        
+                        // Obtenir la date du jour à minuit pour la comparaison
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+
+                        // Calculer la limite de 14 jours dans le futur
+                        const maxFutureDate = new Date();
+                        maxFutureDate.setDate(today.getDate() + 14);
+                        maxFutureDate.setHours(23, 59, 59, 999);
+
+                        for (const [dateStr, slotsArray] of Object.entries(data.special)) {
+                            // On s'attend au format DD/MM/YYYY
+                            const parts = dateStr.split('/');
+                            if (parts.length === 3) {
+                                const day = parseInt(parts[0], 10);
+                                const month = parseInt(parts[1], 10) - 1; // Les mois commencent à 0 en JS
+                                const year = parseInt(parts[2], 10);
+                                
+                                const exceptionDate = new Date(year, month, day);
+                                
+                                // On exclut les dates passées OU celles qui sont à plus de 2 semaines
+                                if (exceptionDate < today || exceptionDate > maxFutureDate) {
+                                    continue;
+                                }
+                            }
+
+                            const formattedHours = parseTimeSlots(slotsArray);
+                            const row = document.createElement('div');
+                            row.className = 'exception-item';
+                            row.innerHTML = `<strong>${dateStr}</strong> <span class="schedule-hours">${formattedHours}</span>`;
+                            exceptionsList.appendChild(row);
+                            hasValidExceptions = true;
+                        }
+
+                        if (hasValidExceptions) {
+                            exceptionsContainer.style.display = 'block';
+                        }
+                    }
+                } else {
+                    document.getElementById('weekly-schedule-list').innerHTML = "<p>Impossible de charger les horaires.</p>";
+                }
+            } catch (err) {
+                console.error("Erreur de chargement des horaires:", err);
+            }
+        }
+
+        // 4. Admin Check & Edit Logic for Text & Image
+        async function setupAdminFeatures() {
+            try {
+                const response = await fetch('/api/admin/status');
+                const data = await response.json();
+                
+                if (data.isAdmin) {
+                    const editAboutBtn = document.getElementById('edit-about-btn');
+                    const imgBtn = document.getElementById('change-image-btn');
+                    const imgInput = document.getElementById('image-upload');
+                    const aboutInfoBox = document.getElementById('about-info');
+                    const heroSection = document.getElementById('hero-section');
+                    
+                    const editHeroBtn = document.getElementById('edit-hero-btn');
+                    const heroTitleBox = document.getElementById('hero-title');
+                    const heroSubtitleBox = document.getElementById('hero-subtitle');
+                    
+                    editAboutBtn.style.display = 'block';
+                    imgBtn.style.display = 'block';
+                    editHeroBtn.style.display = 'block';
+
+                    // About Text Edit Logic
+                    editAboutBtn.addEventListener('click', async () => {
+                        if (editAboutBtn.textContent === 'Modifier') {
+                            const currentText = aboutInfoBox.textContent.trim();
+                            aboutInfoBox.innerHTML = `<textarea id="about-textarea">${currentText}</textarea>`;
+                            editAboutBtn.textContent = 'Sauvegarder';
+                        } else {
+                            const newText = document.getElementById('about-textarea').value;
+                            try {
+                                const saveRes = await fetch('/api/admin/about', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ text: newText })
+                                });
+                                
+                                if (saveRes.ok) {
+                                    aboutInfoBox.textContent = newText;
+                                    editAboutBtn.textContent = 'Modifier';
+                                } else {
+                                    alert('Échec de la sauvegarde. Veuillez réessayer.');
+                                }
+                            } catch (err) {
+                                console.error('Erreur lors de la sauvegarde:', err);
+                            }
+                        }
+                    });
+
+                    // Hero Text Edit Logic
+                    editHeroBtn.addEventListener('click', async () => {
+                        if (editHeroBtn.textContent === 'Modifier le texte') {
+                            const currentTitle = heroTitleBox.textContent.trim();
+                            const currentSubtitle = heroSubtitleBox.textContent.trim();
+                            
+                            heroTitleBox.innerHTML = `<input type="text" id="hero-title-input" class="hero-edit-input" value="${currentTitle.replace(/"/g, '&quot;')}">`;
+                            heroSubtitleBox.innerHTML = `<textarea id="hero-subtitle-input" class="hero-edit-input">${currentSubtitle}</textarea>`;
+                            
+                            editHeroBtn.textContent = 'Sauvegarder le texte';
+                            editHeroBtn.style.backgroundColor = '#27ae60'; // Green save button
+                        } else {
+                            const newTitle = document.getElementById('hero-title-input').value;
+                            const newSubtitle = document.getElementById('hero-subtitle-input').value;
+                            
+                            try {
+                                // Mettre à jour les deux endpoints (à créer dans le backend)
+                                const saveTitleRes = await fetch('/api/admin/hero-title', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ text: newTitle })
+                                });
+                                
+                                const saveSubtitleRes = await fetch('/api/admin/hero-subtitle', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ text: newSubtitle })
+                                });
+                                
+                                if (saveTitleRes.ok && saveSubtitleRes.ok) {
+                                    heroTitleBox.textContent = newTitle;
+                                    heroSubtitleBox.textContent = newSubtitle;
+                                    editHeroBtn.textContent = 'Modifier le texte';
+                                    editHeroBtn.style.backgroundColor = ''; 
+                                } else {
+                                    alert('Échec de la sauvegarde du texte principal. Assurez-vous que les routes existent dans server.js.');
+                                }
+                            } catch (err) {
+                                console.error('Erreur lors de la sauvegarde du texte hero:', err);
+                            }
+                        }
+                    });
+
+                    // Image Upload Logic
+                    imgBtn.addEventListener('click', () => imgInput.click());
+
+                    imgInput.addEventListener('change', (e) => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+
+                        const reader = new FileReader();
+                        reader.onload = async (event) => {
+                            const base64Image = event.target.result;
+                            imgBtn.textContent = 'Téléchargement...';
+                            
+                            try {
+                                const saveRes = await fetch('/api/admin/image', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ image: base64Image })
+                                });
+
+                                if (saveRes.ok) {
+                                    const resData = await saveRes.json();
+                                    // Utilisation du NOUVEAU NOM dynamique généré par le serveur (casse instantanément le cache)
+                                    const newImageName = resData.baseName || 'Home_image';
+                                    
+                                    heroSection.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('assets/${newImageName}.jpg')`;
+                                    try {
+                                        heroSection.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), image-set(url('assets/${newImageName}.avif') type('image/avif'), url('assets/${newImageName}.jpg') type('image/jpeg'))`;
+                                    } catch(err) {}
+                                    
+                                    alert('Image modifiée avec succès!');
+                                } else {
+                                    alert('Échec de la mise à jour.');
+                                }
+                            } catch (err) {
+                                console.error('Erreur de téléchargement d\'image:', err);
+                            } finally {
+                                imgBtn.textContent = 'Modifier l\'image';
+                            }
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                }
+            } catch (err) {
+                console.error("Erreur de vérification du statut admin:", err);
+            }
+        }
+
+        // Initialize all functions
+        loadTemplate();
+        loadSchedule();
+        
+        // Charger les textes depuis le serveur (ajouter les fichiers correspondants dans /assets/ si nécessaire)
+        Promise.all([
+            loadText('assets/about.txt', 'about-info', 'Error Text Not Found.'),
+            loadText('assets/hero-title.txt', 'hero-title', 'Saveurs du Monde'),
+            loadText('assets/hero-subtitle.txt', 'hero-subtitle', 'Vivez une expérience culinaire exceptionnelle avec nos ingrédients de la ferme à la table et nos chefs de renommée mondiale.')
+        ]).then(() => setupAdminFeatures());
+
+    </script> 
+</body>
+</html>

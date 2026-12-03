@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        .admin-container { max-width: 900px; margin: 30px auto; padding: 30px; border-radius: 8px; background: white; box-shadow: 0 4px 15px rgba(0,0,0,0.1); box-sizing: border-box; }
+        
+        .config-box { background: #fdfdfd; border: 1px solid #ddd; padding: 20px; margin-bottom: 30px; border-radius: 8px; }
+        
+        .tabs { display: flex; border-bottom: 2px solid #ddd; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { background: none; border: none; padding: 10px 20px; font-size: 1.1rem; cursor: pointer; color: #7f8c8d; font-weight: bold; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: 0.3s; flex: 1; text-align: center; }
+        .tab-btn.active { color: #f39c12; border-bottom-color: #f39c12; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 8px; color: #2c3e50; }
+        .form-group input[type="text"], .form-group input[type="email"], .form-group input[type="password"], .form-group select {
+            width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 1rem;
+        }
+
+        .editor-toolbar { background: #f1f2f6; border: 1px solid #ccc; border-bottom: none; border-radius: 5px 5px 0 0; padding: 5px; display: flex; gap: 5px; flex-wrap: wrap;}
+        .editor-btn { background: white; border: 1px solid #ccc; padding: 5px 10px; cursor: pointer; border-radius: 3px; font-weight: bold; color: #2c3e50; transition: 0.2s;}
+        .editor-btn:hover { background: #e0e0e0; }
+        .editor-var-btn { background: #dff9fb; border: 1px solid #c7ecee; color: #0984e3; font-size: 0.85rem;}
+        .editor-var-btn:hover { background: #c7ecee; }
+        
+        .editor-content {
+            width: 100%; min-height: 150px; padding: 12px; border: 1px solid #ccc; border-radius: 0 0 5px 5px; box-sizing: border-box; background: white; outline: none; font-family: Arial, sans-serif;
+        }
+        .editor-content:focus { border-color: #f39c12; }
+
+        .toggle-container { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; background: #f9f9f9; padding: 10px; border-radius: 5px; border-left: 4px solid #3498db;}
+        .switch { position: relative; display: inline-block; width: 50px; height: 24px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #27ae60; }
+        input:checked + .slider:before { transform: translateX(26px); }
+
+        .btn-save { background: #27ae60; color: white; border: none; padding: 15px 30px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; font-size: 1.1rem; }
+        .btn-save:hover { background: #219653; }
+        .btn-connect { background: #34495e; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; box-sizing: border-box; }
+        .btn-disconnect { background: #e74c3c; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; box-sizing: border-box; }
+        .btn-disconnect:hover { background: #c0392b; }
+        .btn-action { background: #f39c12; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; box-sizing: border-box; }
+        
+        .email-section-box { border: 1px solid #eee; padding: 20px; border-radius: 8px; margin-bottom: 30px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.02);}
+        .email-section-box h3 { margin-top: 0; color: #2c3e50; border-bottom: 1px solid #eee; padding-bottom: 10px;}
+
+        .back-nav { max-width: 900px; margin: 20px auto 0; padding: 0 20px; }
+        .back-nav a { color: #f39c12; text-decoration: none; font-weight: bold; }
+
+        @media (max-width: 600px) {
+            .admin-container { padding: 15px; margin: 15px auto; }
+            .config-box, .email-section-box { padding: 15px; }
+            .tab-btn { padding: 10px; font-size: 0.95rem; white-space: normal; }
+            .config-box > div { flex-direction: column; }
+            #smtpSenderName, #smtpEmail, #smtpPass, .btn-connect, .btn-disconnect { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header-placeholder"></div>
+
+    <div class="back-nav">
+        <a href="admin">⬅ Retour au tableau de bord</a>
+    </div>
+
+    <main id="main-container" class="admin-container">
+
+        <h1 style="color: #2c3e50;">Centre de Communication</h1>
+        
+        <div class="config-box">
+            <h2 style="margin-top:0;">1. Configuration du compte Expéditeur</h2>
+            <p id="smtp-status-text" style="font-weight: bold; color: #e74c3c;">Non connecté</p>
+            
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label>Fournisseur Email</label>
+                <select id="smtpProvider" onchange="toggleSmtpFields()">
+                    <option value="gmail">Gmail / Google Workspace</option>
+                    <option value="custom">Autre Serveur SMTP (OVH, Hostinger, Infomaniak...)</option>
+                </select>
+            </div>
+
+            <div id="customSmtpFields" style="display: none; background: #f9f9f9; padding: 15px; border-radius: 5px; margin-bottom: 15px; border: 1px solid #ddd;">
+                <div style="display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;">
+                    <div style="flex: 2; min-width: 200px;">
+                        <label style="font-size: 0.9rem; font-weight: bold; color: #2c3e50;">Hôte SMTP (ex: ssl0.ovh.net)</label>
+                        <input type="text" id="smtpHost" placeholder="mail.votre-serveur.com" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                    </div>
+                    <div style="flex: 1; min-width: 100px;">
+                        <label style="font-size: 0.9rem; font-weight: bold; color: #2c3e50;">Port (ex: 465)</label>
+                        <input type="number" id="smtpPort" placeholder="465" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size: 0.9rem; display: flex; align-items: center; gap: 5px; cursor: pointer; color: #2c3e50;">
+                        <input type="checkbox" id="smtpSecure" checked style="width: auto; margin:0;">
+                        Connexion sécurisée (SSL/TLS) - Recommandé pour le port 465
+                    </label>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-bottom: 5px; flex-wrap: wrap;">
+                <input type="text" id="smtpSenderName" placeholder="Nom expéditeur (ex: Bibani Pizza)" style="flex: 1; min-width: 150px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                <input type="email" id="smtpEmail" placeholder="votrerestaurant@email.com" style="flex: 1.5; min-width: 200px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                <input type="password" id="smtpPass" placeholder="Mot de passe" style="flex: 1; min-width: 150px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+            </div>
+            <div id="gmail-help-text" style="margin-bottom: 15px; font-size: 0.85rem; padding-left: 2px;">
+                 <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color: #3498db; text-decoration: none;">Si vous utilisez Google, cliquez ici pour créer un mot de passe d'application (Double authentification requise).</a>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-connect" onclick="saveGlobalConfig(true)" style="flex: 1;">Connecter le compte</button>
+                <button class="btn-disconnect" id="btn-disconnect" onclick="disconnectSmtp()" style="display: none; flex: 1;">Déconnecter</button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab('tab-auto')">🤖 Salle (Auto)</button>
+            <button class="tab-btn" onclick="openTab('tab-cc-auto')">🛍️ Click & Collect (Auto)</button>
+            <button class="tab-btn" onclick="openTab('tab-newsletter')">📢 Newsletter</button>
+        </div>
+
+        <!-- ONGLET SALLE -->
+        <div id="tab-auto" class="tab-content active">
+            <p style="color: #7f8c8d; margin-bottom: 20px;">Personnalisez les emails envoyés automatiquement par le système pour la salle.</p>
+
+            <div class="email-section-box">
+                <h3>Email de Confirmation (Immédiat)</h3>
+                <div class="toggle-container">
+                    <label class="switch"><input type="checkbox" id="conf-enabled"><span class="slider"></span></label>
+                    <span>Envoyer un email dès que le client valide sa réservation sur le site.</span>
+                </div>
+                <div class="form-group">
+                    <label>Objet de l'email</label>
+                    <input type="text" id="conf-subj">
+                </div>
+                <div class="form-group">
+                    <label>Message</label>
+                    <div class="editor-toolbar">
+                        <button class="editor-btn" onclick="execCmd('bold')" title="Gras"><b>G</b></button>
+                        <button class="editor-btn" onclick="execCmd('italic')" title="Italique"><i>I</i></button>
+                        <button class="editor-btn" onclick="execCmd('underline')" title="Souligné"><u>U</u></button>
+                        <button class="editor-btn" onclick="insertLink()" title="Lien">🔗</button>
+                        <span style="border-left: 1px solid #ccc; margin: 0 5px;"></span>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('conf-body', '{nom}')">{nom}</button>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('conf-body', '{date}')">{date}</button>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('conf-body', '{heure}')">{heure}</button>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('conf-body', '{personnes}')">{personnes}</button>
+                    </div>
+                    <div class="editor-content" contenteditable="true" id="conf-body"></div>
+                </div>
+            </div>
+
+            <div class="email-section-box">
+                <h3>Rappel Anti No-Show (-24H)</h3>
+                <div class="toggle-container" style="border-left-color: #f39c12;">
+                    <label class="switch"><input type="checkbox" id="rem-enabled"><span class="slider"></span></label>
+                    <span>Envoyer un email de rappel la veille de la réservation pour éviter les oublis.</span>
+                </div>
+                <div class="form-group">
+                    <label>Objet de l'email</label>
+                    <input type="text" id="rem-subj">
+                </div>
+                <div class="form-group">
+                    <label>Message</label>
+                    <div class="editor-toolbar">
+                        <button class="editor-btn" onclick="execCmd('bold')"><b>G</b></button>
+                        <button class="editor-btn" onclick="execCmd('italic')"><i>I</i></button>
+                        <button class="editor-btn" onclick="execCmd('underline')"><u>U</u></button>
+                        <button class="editor-btn" onclick="insertLink()">🔗</button>
+                        <span style="border-left: 1px solid #ccc; margin: 0 5px;"></span>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('rem-body', '{nom}')">{nom}</button>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('rem-body', '{heure}')">{heure}</button>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('rem-body', '{personnes}')">{personnes}</button>
+                    </div>
+                    <div class="editor-content" contenteditable="true" id="rem-body"></div>
+                </div>
+            </div>
+
+            <div class="email-section-box">
+                <h3>Demande d'Avis Google (+24H)</h3>
+                <div class="toggle-container" style="border-left-color: #9b59b6;">
+                    <label class="switch"><input type="checkbox" id="rev-enabled"><span class="slider"></span></label>
+                    <span>Envoyer un email le lendemain du repas pour booster votre note Google.</span>
+                </div>
+                <div class="form-group">
+                    <label>Objet de l'email</label>
+                    <input type="text" id="rev-subj">
+                </div>
+                <div class="form-group">
+                    <label>Message</label>
+                    <div class="editor-toolbar">
+                        <button class="editor-btn" onclick="execCmd('bold')"><b>G</b></button>
+                        <button class="editor-btn" onclick="execCmd('italic')"><i>I</i></button>
+                        <button class="editor-btn" onclick="execCmd('underline')"><u>U</u></button>
+                        <button class="editor-btn" onclick="insertLink()">🔗</button>
+                        <span style="border-left: 1px solid #ccc; margin: 0 5px;"></span>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('rev-body', '{nom}')">{nom}</button>
+                    </div>
+                    <div class="editor-content" contenteditable="true" id="rev-body"></div>
+                </div>
+            </div>
+
+            <button class="btn-save" onclick="saveGlobalConfig(false)">💾 Sauvegarder les modèles Salle</button>
+        </div>
+
+        <!-- ONGLET CLICK & COLLECT -->
+        <div id="tab-cc-auto" class="tab-content">
+            <p style="color: #7f8c8d; margin-bottom: 20px;">Personnalisez les emails envoyés automatiquement pour vos commandes à emporter.</p>
+
+            <div class="email-section-box">
+                <h3>Confirmation de Commande Payée</h3>
+                <div class="toggle-container">
+                    <label class="switch"><input type="checkbox" id="cc-conf-enabled"><span class="slider"></span></label>
+                    <span>Envoyer un email lorsque le paiement est validé.</span>
+                </div>
+                <div class="form-group">
+                    <label>Objet de l'email</label>
+                    <input type="text" id="cc-conf-subj">
+                </div>
+                <div class="form-group">
+                    <label>Message</label>
+                    <div class="editor-toolbar">
+                        <button class="editor-btn" onclick="execCmd('bold')"><b>G</b></button>
+                        <button class="editor-btn" onclick="execCmd('italic')"><i>I</i></button>
+                        <button class="editor-btn" onclick="execCmd('underline')"><u>U</u></button>
+                        <span style="border-left: 1px solid #ccc; margin: 0 5px;"></span>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('cc-conf-body', '{nom}')">{nom}</button>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('cc-conf-body', '{date}')">{date}</button>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('cc-conf-body', '{heure_retrait}')">{heure_retrait}</button>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('cc-conf-body', '{commande}')">{commande}</button>
+                    </div>
+                    <div class="editor-content" contenteditable="true" id="cc-conf-body"></div>
+                </div>
+            </div>
+
+            <div class="email-section-box">
+                <h3>Commande Prête pour le Retrait</h3>
+                <div class="toggle-container" style="border-left-color: #27ae60;">
+                    <label class="switch"><input type="checkbox" id="cc-ready-enabled"><span class="slider"></span></label>
+                    <span>Envoyer un email lorsque vous passez la commande en statut "Prêt".</span>
+                </div>
+                <div class="form-group">
+                    <label>Objet de l'email</label>
+                    <input type="text" id="cc-ready-subj">
+                </div>
+                <div class="form-group">
+                    <label>Message</label>
+                    <div class="editor-toolbar">
+                        <button class="editor-btn" onclick="execCmd('bold')"><b>G</b></button>
+                        <button class="editor-btn" onclick="execCmd('italic')"><i>I</i></button>
+                        <button class="editor-btn" onclick="execCmd('underline')"><u>U</u></button>
+                        <span style="border-left: 1px solid #ccc; margin: 0 5px;"></span>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('cc-ready-body', '{nom}')">{nom}</button>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('cc-ready-body', '{commande}')">{commande}</button>
+                    </div>
+                    <div class="editor-content" contenteditable="true" id="cc-ready-body"></div>
+                </div>
+            </div>
+
+            <div class="email-section-box">
+                <h3>Demande d'Avis Google (+24H)</h3>
+                <div class="toggle-container" style="border-left-color: #9b59b6;">
+                    <label class="switch"><input type="checkbox" id="cc-rev-enabled"><span class="slider"></span></label>
+                    <span>Envoyer un email le lendemain du retrait pour booster votre note Google.</span>
+                </div>
+                <div class="form-group">
+                    <label>Objet de l'email</label>
+                    <input type="text" id="cc-rev-subj">
+                </div>
+                <div class="form-group">
+                    <label>Message</label>
+                    <div class="editor-toolbar">
+                        <button class="editor-btn" onclick="execCmd('bold')"><b>G</b></button>
+                        <button class="editor-btn" onclick="execCmd('italic')"><i>I</i></button>
+                        <button class="editor-btn" onclick="execCmd('underline')"><u>U</u></button>
+                        <button class="editor-btn" onclick="insertLink()">🔗</button>
+                        <span style="border-left: 1px solid #ccc; margin: 0 5px;"></span>
+                        <button class="editor-btn editor-var-btn" onclick="insertHtml('cc-rev-body', '{nom}')">{nom}</button>
+                    </div>
+                    <div class="editor-content" contenteditable="true" id="cc-rev-body"></div>
+                </div>
+            </div>
+
+            <button class="btn-save" onclick="saveGlobalConfig(false)">💾 Sauvegarder les modèles Click & Collect</button>
+        </div>
+
+        <!-- ONGLET NEWSLETTER -->
+        <div id="tab-newsletter" class="tab-content">
+            <div style="background: #e8f8f5; border-left: 5px solid #27ae60; padding: 15px; margin-bottom: 25px;">
+                <strong>Audience :</strong> Vous allez envoyer cet email à <span id="subscriber-count" style="font-weight: bold; font-size: 1.2rem; color: #27ae60;">0</span> clients.
+            </div>
+            <div class="form-group">
+                <label>Objet de la Newsletter</label>
+                <input type="text" id="nl-subj" placeholder="ex: Nouveau Menu de Saison !">
+            </div>
+            <div class="form-group">
+                <label>Message (Design riche)</label>
+                <div class="editor-toolbar">
+                    <button class="editor-btn" onclick="execCmd('bold')"><b>G</b></button>
+                    <button class="editor-btn" onclick="execCmd('italic')"><i>I</i></button>
+                    <button class="editor-btn" onclick="execCmd('underline')"><u>U</u></button>
+                    <button class="editor-btn" onclick="insertLink()">🔗</button>
+                    <span style="border-left: 1px solid #ccc; margin: 0 5px;"></span>
+                    <button class="editor-btn" onclick="execCmd('insertText', '🔥')">🔥</button>
+                    <button class="editor-btn" onclick="execCmd('insertText', '🥂')">🥂</button>
+                    <button class="editor-btn" onclick="execCmd('insertText', '🍽️')">🍽️</button>
+                </div>
+                <div class="editor-content" contenteditable="true" id="nl-body"></div>
+            </div>
+            <button class="btn-action" style="padding: 15px; font-size: 1.1rem;" onclick="sendNewsletter()">🚀 Envoyer la Newsletter maintenant</button>
+        </div>
+
+    </main>
+
+    <div id="footer-placeholder"></div>
+
+    <script>
+        let fullConfig = {};
+
+        const defaultTpls = {
+            confirmation: { enabled: true, subject: "Confirmation de votre réservation", body: "Bonjour <b>{nom}</b>,<br><br>Votre réservation pour {personnes} le {date} à {heure} est confirmée." },
+            reminder: { enabled: true, subject: "Rappel : Votre table vous attend demain !", body: "Bonjour <b>{nom}</b>,<br><br>Nous vous attendons demain à {heure}." },
+            review: { enabled: true, subject: "Comment s'est passé votre repas ?", body: "Bonjour <b>{nom}</b>,<br><br>Merci de nous laisser un avis sur Google !" },
+            cc_confirmation: { enabled: true, subject: "Confirmation de commande Click & Collect", body: "Bonjour <b>{nom}</b>,<br><br>Votre commande est bien confirmée et payée.<br>Elle sera prête pour un retrait le <b>{date}</b> à <b>{heure_retrait}</b>.<br><br><b>Votre commande :</b><br>{commande}<br><br>À très vite ! 🍽️" },
+            cc_ready: { enabled: true, subject: "Votre commande est prête !", body: "Bonjour <b>{nom}</b>,<br><br>Bonne nouvelle, votre commande Click & Collect est prête et vous attend au restaurant !<br><br><b>Rappel de votre commande :</b><br>{commande}<br><br>À tout de suite ! 🏃‍♂️" },
+            cc_review: { enabled: true, subject: "Comment s'est passé votre repas à emporter ?", body: "Bonjour <b>{nom}</b>,<br><br>Nous espérons que vous vous êtes régalé avec votre commande Click & Collect !<br><br>Votre avis est précieux pour nous. Si vous avez apprécié nos plats, merci de prendre une minute pour nous laisser 5 étoiles :<br><br><a href='#'>⭐⭐⭐⭐⭐ Évaluer sur Google</a><br><br>À très bientôt ! 🍕" }
+        };
+
+        function execCmd(command, value = null) {
+            document.execCommand(command, false, value);
+        }
+        function insertLink() {
+            const url = prompt("Entrez l'URL du lien (ex: https://g.page/...) :");
+            if (url) document.execCommand('createLink', false, url);
+        }
+        function insertHtml(editorId, htmlContent) {
+            const editor = document.getElementById(editorId);
+            editor.focus();
+            
+            const selection = window.getSelection();
+            if (selection.getRangeAt && selection.rangeCount) {
+                let range = selection.getRangeAt(0);
+                range.deleteContents();
+                let el = document.createElement("div");
+                el.innerHTML = htmlContent;
+                let frag = document.createDocumentFragment(), node, lastNode;
+                while ( (node = el.firstChild) ) {
+                    lastNode = frag.appendChild(node);
+                }
+                range.insertNode(frag);
+                if (lastNode) {
+                    range = range.cloneRange();
+                    range.setStartAfter(lastNode);
+                    range.collapse(true);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                }
+            }
+        }
+
+        function openTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function toggleSmtpFields() {
+            const provider = document.getElementById('smtpProvider').value;
+            const customFields = document.getElementById('customSmtpFields');
+            const helpText = document.getElementById('gmail-help-text');
+            
+            if (provider === 'custom') {
+                customFields.style.display = 'block';
+                helpText.style.display = 'none';
+            } else {
+                customFields.style.display = 'none';
+                helpText.style.display = 'block';
+            }
+        }
+
+        async function loadTemplate() {
+            try {
+                const res = await fetch('template.html');
+                const text = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+                document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+            } catch (err) {}
+        }
+
+        async function fetchSubscriberCount() {
+            try {
+                const res = await fetch('/api/admin/emails');
+                if (res.ok) {
+                    document.getElementById('subscriber-count').innerText = (await res.json()).length;
+                } else if (res.status === 401) {
+                    window.location.href = '/login';
+                }
+            } catch (err) {}
+        }
+
+        async function fetchFullConfig() {
+            try {
+                const res = await fetch('/api/admin/smtp');
+                if (res.ok) {
+                    fullConfig = await res.json();
+                    
+                    if (fullConfig.provider) {
+                        document.getElementById('smtpProvider').value = fullConfig.provider;
+                        toggleSmtpFields();
+                    }
+                    if (fullConfig.smtpHost) document.getElementById('smtpHost').value = fullConfig.smtpHost;
+                    if (fullConfig.smtpPort) document.getElementById('smtpPort').value = fullConfig.smtpPort;
+                    if (fullConfig.smtpSecure !== undefined) document.getElementById('smtpSecure').checked = fullConfig.smtpSecure;
+                    if (fullConfig.senderName) document.getElementById('smtpSenderName').value = fullConfig.senderName;
+
+                    const statusEl = document.getElementById('smtp-status-text');
+                    if (fullConfig.email) {
+                        document.getElementById('smtpEmail').value = fullConfig.email;
+                        document.getElementById('smtpPass').placeholder = "******** (Enregistré)";
+                        statusEl.innerText = `Connecté : ${fullConfig.email}`;
+                        statusEl.style.color = "#27ae60";
+                        document.getElementById('btn-disconnect').style.display = 'block';
+                    } else {
+                        document.getElementById('btn-disconnect').style.display = 'none';
+                    }
+
+                    const tpls = fullConfig.templates || defaultTpls;
+                    
+                    // Modèles Salle
+                    document.getElementById('conf-enabled').checked = tpls.confirmation?.enabled !== false;
+                    document.getElementById('conf-subj').value = tpls.confirmation?.subject || defaultTpls.confirmation.subject;
+                    document.getElementById('conf-body').innerHTML = tpls.confirmation?.body || defaultTpls.confirmation.body;
+
+                    document.getElementById('rem-enabled').checked = tpls.reminder?.enabled !== false;
+                    document.getElementById('rem-subj').value = tpls.reminder?.subject || defaultTpls.reminder.subject;
+                    document.getElementById('rem-body').innerHTML = tpls.reminder?.body || defaultTpls.reminder.body;
+
+                    document.getElementById('rev-enabled').checked = tpls.review?.enabled !== false;
+                    document.getElementById('rev-subj').value = tpls.review?.subject || defaultTpls.review.subject;
+                    document.getElementById('rev-body').innerHTML = tpls.review?.body || defaultTpls.review.body;
+
+                    // Modèles Click & Collect
+                    document.getElementById('cc-conf-enabled').checked = tpls.cc_confirmation?.enabled !== false;
+                    document.getElementById('cc-conf-subj').value = tpls.cc_confirmation?.subject || defaultTpls.cc_confirmation.subject;
+                    document.getElementById('cc-conf-body').innerHTML = tpls.cc_confirmation?.body || defaultTpls.cc_confirmation.body;
+
+                    document.getElementById('cc-ready-enabled').checked = tpls.cc_ready?.enabled !== false;
+                    document.getElementById('cc-ready-subj').value = tpls.cc_ready?.subject || defaultTpls.cc_ready.subject;
+                    document.getElementById('cc-ready-body').innerHTML = tpls.cc_ready?.body || defaultTpls.cc_ready.body;
+
+                    // Nouveau modèle Avis Click & Collect
+                    document.getElementById('cc-rev-enabled').checked = tpls.cc_review?.enabled !== false;
+                    document.getElementById('cc-rev-subj').value = tpls.cc_review?.subject || defaultTpls.cc_review.subject;
+                    document.getElementById('cc-rev-body').innerHTML = tpls.cc_review?.body || defaultTpls.cc_review.body;
+
+                } else if (res.status === 401) {
+                    window.location.href = '/login';
+                }
+            } catch (err) {}
+        }
+
+        async function saveGlobalConfig(isSmtpUpdate) {
+            const senderName = document.getElementById('smtpSenderName').value.trim();
+            const email = document.getElementById('smtpEmail').value.trim();
+            const pass = document.getElementById('smtpPass').value.trim().replace(/\s+/g, '');
+            
+            const provider = document.getElementById('smtpProvider').value;
+            const smtpHost = document.getElementById('smtpHost').value.trim();
+            const smtpPort = document.getElementById('smtpPort').value.trim();
+            const smtpSecure = document.getElementById('smtpSecure').checked;
+            
+            fullConfig.senderName = senderName;
+            if (email) fullConfig.email = email;
+            if (pass) fullConfig.appPassword = pass;
+            
+            fullConfig.provider = provider;
+            if (provider === 'custom') {
+                fullConfig.smtpHost = smtpHost;
+                fullConfig.smtpPort = smtpPort;
+                fullConfig.smtpSecure = smtpSecure;
+            }
+
+            fullConfig.isSmtpUpdate = isSmtpUpdate;
+
+            fullConfig.templates = {
+                confirmation: {
+                    enabled: document.getElementById('conf-enabled').checked,
+                    subject: document.getElementById('conf-subj').value,
+                    body: document.getElementById('conf-body').innerHTML
+                },
+                reminder: {
+                    enabled: document.getElementById('rem-enabled').checked,
+                    subject: document.getElementById('rem-subj').value,
+                    body: document.getElementById('rem-body').innerHTML
+                },
+                review: {
+                    enabled: document.getElementById('rev-enabled').checked,
+                    subject: document.getElementById('rev-subj').value,
+                    body: document.getElementById('rev-body').innerHTML
+                },
+                cc_confirmation: {
+                    enabled: document.getElementById('cc-conf-enabled').checked,
+                    subject: document.getElementById('cc-conf-subj').value,
+                    body: document.getElementById('cc-conf-body').innerHTML
+                },
+                cc_ready: {
+                    enabled: document.getElementById('cc-ready-enabled').checked,
+                    subject: document.getElementById('cc-ready-subj').value,
+                    body: document.getElementById('cc-ready-body').innerHTML
+                },
+                cc_review: {
+                    enabled: document.getElementById('cc-rev-enabled').checked,
+                    subject: document.getElementById('cc-rev-subj').value,
+                    body: document.getElementById('cc-rev-body').innerHTML
+                }
+            };
+
+            try {
+                const res = await fetch('/api/admin/smtp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(fullConfig)
+                });
+                
+                if (res.status === 401) {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                const data = await res.json();
+
+                if (res.ok && data.success) {
+                    alert(isSmtpUpdate ? "Compte expéditeur connecté avec succès !" : "Modèles sauvegardés avec succès !");
+                    if (isSmtpUpdate && email) {
+                        document.getElementById('smtpPass').value = '';
+                        document.getElementById('smtpPass').placeholder = "******** (Enregistré)";
+                        document.getElementById('smtp-status-text').innerText = `Connecté : ${email}`;
+                        document.getElementById('smtp-status-text').style.color = "#27ae60";
+                        document.getElementById('btn-disconnect').style.display = 'block';
+                    }
+                } else {
+                    alert("Erreur : " + (data.message || "Impossible de sauvegarder ou identifiants incorrects."));
+                }
+            } catch(e) { 
+                alert("Erreur réseau ou serveur."); 
+            }
+        }
+
+        async function disconnectSmtp() {
+            if (!confirm("Voulez-vous vraiment déconnecter ce compte email ? Les envois automatiques cesseront de fonctionner.")) return;
+            try {
+                const res = await fetch('/api/admin/smtp/disconnect', { method: 'POST' });
+                if (res.ok) {
+                    alert("Compte expéditeur déconnecté avec succès.");
+                    document.getElementById('smtpSenderName').value = '';
+                    document.getElementById('smtpEmail').value = '';
+                    document.getElementById('smtpPass').value = '';
+                    document.getElementById('smtpPass').placeholder = "Mot de passe";
+                    
+                    document.getElementById('smtpProvider').value = 'gmail';
+                    document.getElementById('smtpHost').value = '';
+                    document.getElementById('smtpPort').value = '';
+                    toggleSmtpFields();
+
+                    const statusEl = document.getElementById('smtp-status-text');
+                    statusEl.innerText = "Non connecté";
+                    statusEl.style.color = "#e74c3c";
+                    document.getElementById('btn-disconnect').style.display = 'none';
+                    fullConfig.senderName = '';
+                    fullConfig.email = '';
+                    delete fullConfig.appPassword;
+                } else if (res.status === 401) {
+                    window.location.href = '/login';
+                } else {
+                    alert("Erreur lors de la déconnexion.");
+                }
+            } catch (err) { alert("Erreur réseau."); }
+        }
+
+        async function sendNewsletter() {
+            const subject = document.getElementById('nl-subj').value.trim();
+            const message = document.getElementById('nl-body').innerHTML.trim(); 
+
+            if (!subject || !message) return alert("Veuillez remplir l'objet et le message.");
+            if (!confirm("Envoyer cette Newsletter à tous les abonnés ?")) return;
+
+            try {
+                const res = await fetch('/api/admin/send-email', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ subject, message })
+                });
+                if (res.status === 401) {
+                    window.location.href = '/login';
+                    return;
+                }
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    alert("Newsletter envoyée avec succès !");
+                    document.getElementById('nl-subj').value = '';
+                    document.getElementById('nl-body').innerHTML = '';
+                } else {
+                    alert("Échec de l'envoi : " + (data.message || "Vérifiez vos paramètres SMTP."));
+                }
+            } catch (err) { alert("Erreur réseau."); }
+        }
+
+        window.onload = () => {
+            loadTemplate();
+            fetchSubscriberCount();
+            fetchFullConfig();
+        };
+    </script>
+</body>
+</html>

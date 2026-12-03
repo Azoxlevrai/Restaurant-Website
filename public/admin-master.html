@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <style>
+        /* Design volontairement minimaliste et technique ("moche") */
+        body {
+            background-color: #f4f4f4;
+            font-family: monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+
+        .login-container {
+            background-color: #fff;
+            padding: 30px;
+            border: 1px solid #ccc;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            border-bottom: 1px dashed #999;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            color: #555;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            font-family: monospace;
+            border: 1px solid #999;
+            background-color: #fafafa;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #333;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-family: monospace;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #111;
+        }
+
+        #message-area {
+            margin-top: 15px;
+            font-size: 0.85rem;
+            padding: 10px;
+            display: none;
+        }
+
+        .error {
+            background-color: #ffeaea;
+            color: #d8000c;
+            border: 1px solid #d8000c;
+        }
+
+        .success {
+            background-color: #eaffe2;
+            color: #27ae60;
+            border: 1px solid #27ae60;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-container">
+        <h1>Authentification d'Urgence</h1>
+        
+        <div class="form-group">
+            <label for="master-key">Saisir la Master Key:</label>
+            <input type="text" id="master-key" autocomplete="off" spellcheck="false" placeholder="Ex: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855">
+        </div>
+
+        <button onclick="attemptMasterLogin()">S'authentifier</button>
+
+        <div id="message-area"></div>
+    </div>
+
+    <script>
+        async function attemptMasterLogin() {
+            const keyInput = document.getElementById('master-key').value.trim();
+            const messageArea = document.getElementById('message-area');
+
+            if (!keyInput) {
+                showMessage("Veuillez entrer une clé.", "error");
+                return;
+            }
+
+            try {
+                // Cette route /api/admin/master-login sera à créer dans server.js
+                const response = await fetch('/api/admin/master-login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ masterKey: keyInput })
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showMessage("Accès accordé. Redirection vers le panneau d'administration...", "success");
+                    // Redirection vers le tableau de bord admin classique après 1 seconde
+                    setTimeout(() => {
+                        window.location.href = '/admin.html';
+                    }, 1000);
+                } else {
+                    showMessage(result.message || "Accès refusé. Clé invalide.", "error");
+                    document.getElementById('master-key').value = ''; // Effacer le champ par sécurité
+                }
+
+            } catch (error) {
+                console.error("Erreur de connexion:", error);
+                showMessage("Erreur de communication avec le serveur.", "error");
+            }
+        }
+
+        function showMessage(text, type) {
+            const messageArea = document.getElementById('message-area');
+            messageArea.textContent = text;
+            messageArea.className = type; // Applique la classe .error ou .success
+            messageArea.style.display = 'block';
+        }
+
+        // Permettre de valider avec la touche Entrée
+        document.getElementById('master-key').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                attemptMasterLogin();
+            }
+        });
+    </script>
+
+</body>
+</html>

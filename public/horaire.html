@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="assets/variable.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        /* Le style du body a été retiré pour laisser main.css gérer l'affichage global */
+        
+        .horaire-container { max-width: 1200px; margin: 20px auto; padding: 20px; border-radius: 8px; background: white; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        .day-row { background: #f9f9f9; padding: 15px; margin-bottom: 15px; border-radius: 5px; border-left: 5px solid #2980b9; }
+        .day-row h3 { margin-top: 0; margin-bottom: 10px; color: #2c3e50; }
+        .time-range { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; } /* flex-wrap ajouté pour les petits écrans */
+        
+        .custom-time { 
+            padding: 8px; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+            font-family: inherit; 
+            font-size: 1.1rem; 
+            width: 65px; 
+            text-align: center;
+            background-color: white;
+            transition: all 0.2s;
+        }
+        .custom-time:focus {
+            outline: none;
+            border-color: #2980b9;
+            box-shadow: 0 0 5px rgba(41, 128, 185, 0.3);
+        }
+        
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+        .modal-content { background: white; margin: 5% auto; padding: 30px; border-radius: 8px; width: 500px; max-width: 90%; position: relative; max-height: 80vh; overflow-y: auto; } /* max-width 90% ajouté */
+        .close-modal { position: absolute; right: 20px; top: 10px; font-size: 24px; cursor: pointer; }
+        
+        .special-section { margin-top: 40px; padding-top: 20px; border-top: 2px solid #eee; }
+        .special-day-item { background: #f9f9f9; padding: 15px; margin-bottom: 10px; border-radius: 5px; border-left: 5px solid #f39c12; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; } /* flex-wrap et gap ajoutés */
+        
+        .btn-save { position: fixed; bottom: 20px; right: 20px; background: #27ae60; color: white; border: none; padding: 15px 30px; border-radius: 50px; cursor: pointer; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: all 0.3s ease; z-index: 100; }
+        .btn-save:hover:not(:disabled) { transform: scale(1.05); }
+        .btn-save.success { background: #2ecc71; box-shadow: 0 0 20px rgba(46, 204, 113, 0.8); transform: scale(1.1); }
+        .btn-save:disabled { cursor: not-allowed; }
+        
+        .btn-action { background: #f39c12; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; text-decoration: none; display: inline-block; }
+
+        .back-nav { max-width: 1200px; margin: 20px auto 0; padding: 0 20px; }
+        .back-nav a { color: #f39c12; text-decoration: none; font-weight: bold; font-size: 1.1rem; transition: color 0.2s; }
+        .back-nav a:hover { color: #d68910; }
+    </style>
+</head>
+<body>
+    <div id="header-placeholder"></div>
+
+    <div class="back-nav">
+        <a href="admin">⬅ Retour au tableau de bord</a>
+    </div>
+
+    <main id="main-container" class="horaire-container box-mode">
+
+        <h1>Gestion des Horaires d'Ouverture</h1>
+        <p>Gérez vos plages horaires d'ouverture ci-dessous (Format: <strong>09h30</strong>). Laissez vide si le restaurant est fermé toute la journée. <span style="color: #e67e22; font-weight: bold;">N'oubliez d'enregistrer !</span></p>
+
+        <div id="weeklyGridContainer" style="margin-top: 20px;">
+            </div>
+
+        <div class="special-section">
+            <h2>Jours Spéciaux (Fermetures ou Horaires Exceptionnels)</h2>
+            <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                <input type="text" id="specialDate" inputmode="numeric" pattern="[0-9]*" placeholder="DD/MM/YYYY" maxlength="10" oninput="handleDateInput(this)" style="padding: 10px; border-radius: 4px; border: 1px solid #ccc;">
+                <button onclick="addSpecialDay()" class="btn-action" style="background: #2c3e50;">Créer ce jour spécial</button>
+            </div>
+            <div id="specialDaysList"></div>
+        </div>
+
+        <button class="btn-save" onclick="saveAll()">Enregistrer tout (Web & Spécial)</button>
+    </main>
+
+    <div id="footer-placeholder"></div>
+
+    <div id="specialModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeSpecialModal()">&times;</span>
+            <h2 id="modalTitle">Edition Jour Spécial</h2>
+            <p>Définissez les plages d'ouverture pour cette date précise. Laissez vide pour indiquer que le restaurant est totalement fermé.</p>
+            
+            <div id="specialGridContainer">
+                <div id="ranges-special"></div>
+                <button class="btn-action" style="font-size: 0.8em; margin-top: 10px; background: #3498db;" onclick="addRange('special', activeSpecialDate)">+ Ajouter une plage</button>
+            </div>
+
+            <div style="margin-top: 20px; text-align: right;">
+                <button onclick="closeSpecialModal()" class="btn-action" style="background: #2c3e50;">Terminer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSchedule = { weekly: {}, special: {} };
+        const DAY_MAP = [1, 2, 3, 4, 5, 6, 0];
+        const DAY_NAMES = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+        let activeSpecialDate = null;
+
+        function handleDateInput(i) {
+            if (i.inputType === 'deleteContentBackward') return;
+            if ((i.value.length === 2 || i.value.length === 5) && !i.value.endsWith('/')) {
+                i.value += '/';
+            }
+        }
+
+        function formatTimeInput(e) {
+            if (e.inputType === 'deleteContentBackward') return;
+            
+            let input = e.target;
+            let val = input.value.replace(/[^0-9]/g, '');
+            
+            if (val.length >= 2) {
+                let hStr = val.substring(0, 2);
+                let h = parseInt(hStr);
+                if (h > 23) hStr = '23'; 
+                val = hStr + val.substring(2);
+            }
+            
+            if (val.length >= 3) {
+                let mStr = val.substring(2, 4);
+                let m = parseInt(mStr);
+                if (m > 59) mStr = '59'; 
+                val = val.substring(0, 2) + mStr;
+            }
+
+            if (val.length >= 2) {
+                input.value = val.substring(0, 2) + 'h' + val.substring(2, 4);
+            } else {
+                input.value = val;
+            }
+        }
+
+        function normalizeToRanges(data) {
+            if (!data) return [];
+            if (Array.isArray(data) && data.length === 48 && typeof data[0] === 'boolean') {
+                let ranges = [];
+                let inRange = false;
+                let start = 0;
+                for (let i = 0; i <= 48; i++) {
+                    if (i < 48 && data[i] && !inRange) {
+                        start = i;
+                        inRange = true;
+                    } else if ((i === 48 || !data[i]) && inRange) {
+                        let sh = Math.floor(start / 2).toString().padStart(2, '0');
+                        let sm = start % 2 === 0 ? "00" : "30";
+                        let eh = Math.floor(i / 2).toString().padStart(2, '0');
+                        let em = i % 2 === 0 ? "00" : "30";
+                        ranges.push({start: `${sh}h${sm}`, end: `${eh}h${em}`});
+                        inRange = false;
+                    }
+                }
+                return ranges;
+            }
+            return data;
+        }
+
+        function renderWeeklyRanges() {
+            const container = document.getElementById('weeklyGridContainer');
+            container.innerHTML = "";
+            DAY_MAP.forEach(dayId => {
+                const dayName = DAY_NAMES[dayId];
+                currentSchedule.weekly[dayId] = normalizeToRanges(currentSchedule.weekly[dayId]);
+                let ranges = currentSchedule.weekly[dayId];
+
+                let dayHTML = `
+                <div class="day-row">
+                    <h3>${dayName}</h3>
+                    <div id="ranges-weekly-${dayId}"></div>
+                    <button class="btn-action" style="font-size: 0.8em; margin-top: 5px; background: #3498db;" onclick="addRange('weekly', '${dayId}')">+ Ajouter une plage</button>
+                </div>`;
+                container.innerHTML += dayHTML;
+                renderDayRanges('weekly', dayId, ranges);
+            });
+        }
+
+        function renderDayRanges(type, key, ranges) {
+            const containerId = type === 'weekly' ? `ranges-${type}-${key}` : `ranges-special`;
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            
+            let html = "";
+            ranges.forEach((r, idx) => {
+                html += `
+                <div class="time-range">
+                    <span>De</span>
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" class="custom-time" maxlength="5" placeholder="00h00" value="${r.start}" oninput="formatTimeInput(event)" onblur="updateRanges('${type}', '${key}')"> 
+                    <span>à</span> 
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" class="custom-time" maxlength="5" placeholder="00h00" value="${r.end}" oninput="formatTimeInput(event)" onblur="updateRanges('${type}', '${key}')">
+                    <button class="btn-action" style="background:#e74c3c; padding:4px 10px;" onclick="removeRange('${type}', '${key}', ${idx})">X</button>
+                </div>`;
+            });
+            
+            if (ranges.length === 0) {
+                html = `<p style="color: #7f8c8d; font-style: italic; margin-bottom: 10px; font-size: 0.9em;">Fermé (Aucune plage horaire)</p>`;
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function addRange(type, key) {
+            currentSchedule[type][key] = normalizeToRanges(currentSchedule[type][key]);
+            currentSchedule[type][key].push({start: "", end: ""});
+            renderDayRanges(type, key, currentSchedule[type][key]);
+        }
+
+        function removeRange(type, key, idx) {
+            currentSchedule[type][key].splice(idx, 1);
+            renderDayRanges(type, key, currentSchedule[type][key]);
+        }
+
+        function updateRanges(type, key) {
+            const containerId = type === 'weekly' ? `ranges-${type}-${key}` : `ranges-special`;
+            const container = document.getElementById(containerId);
+            const ranges = [];
+            
+            container.querySelectorAll('.time-range').forEach(row => {
+                const inputs = row.querySelectorAll('input[type="text"]');
+                let start = inputs[0].value;
+                let end = inputs[1].value;
+                
+                if (start.length === 3 && start.endsWith('h')) start += '00';
+                if (end.length === 3 && end.endsWith('h')) end += '00';
+
+                if(start && end && start.includes('h') && end.includes('h')) {
+                    ranges.push({start, end});
+                }
+            });
+            
+            currentSchedule[type][key] = ranges;
+        }
+
+        function updateAllRangesBeforeSave() {
+            DAY_MAP.forEach(dayId => {
+                updateRanges('weekly', dayId);
+            });
+            if (activeSpecialDate && document.getElementById('specialModal').style.display === 'block') {
+                updateRanges('special', activeSpecialDate);
+            }
+        }
+
+        function openSpecialModal(date) {
+            activeSpecialDate = date;
+            document.getElementById('modalTitle').innerText = "Horaires pour le " + date;
+            
+            currentSchedule.special[date] = normalizeToRanges(currentSchedule.special[date]);
+            
+            renderDayRanges('special', date, currentSchedule.special[date]);
+            document.getElementById('specialModal').style.display = 'block';
+        }
+
+        function closeSpecialModal() {
+            if (activeSpecialDate) {
+                updateRanges('special', activeSpecialDate);
+            }
+            document.getElementById('specialModal').style.display = 'none';
+            renderSpecialDays();
+        }
+
+        function addSpecialDay() {
+            const dateInput = document.getElementById('specialDate');
+            const date = dateInput.value;
+            if (!/^\d{2}\/\d{2}\/\d{4}$/.test(date)) return alert("Format requis : DD/MM/YYYY");
+            if (!currentSchedule.special[date]) {
+                currentSchedule.special[date] = [];
+            }
+            dateInput.value = ""; 
+            openSpecialModal(date);
+        }
+
+        function renderSpecialDays() {
+            const container = document.getElementById('specialDaysList');
+            container.innerHTML = "";
+            Object.keys(currentSchedule.special).forEach(date => {
+                const div = document.createElement('div');
+                div.className = "special-day-item";
+                div.innerHTML = `
+                    <strong>${date}</strong>
+                    <div>
+                        <button onclick="openSpecialModal('${date}')" class="btn-action" style="padding: 5px 15px; font-size: 0.8rem; background: #2c3e50;">Modifier</button>
+                        <button onclick="deleteSpecial('${date}')" class="btn-action" style="padding: 5px 15px; font-size: 0.8rem; background: #e74c3c; margin-left: 10px;">Supprimer</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function deleteSpecial(date) {
+            if (confirm("Supprimer l'exception pour le " + date + " ?")) {
+                delete currentSchedule.special[date];
+                renderSpecialDays();
+            }
+        }
+
+        async function saveAll() {
+            const saveBtn = document.querySelector('.btn-save');
+            if (saveBtn.disabled) return;
+            
+            updateAllRangesBeforeSave();
+
+            saveBtn.disabled = true;
+            const originalText = "Enregistrer tout (Web & Spécial)";
+            
+            try {
+                const res = await fetch('/api/admin/schedule', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(currentSchedule)
+                });
+                
+                if (res.ok) {
+                    saveBtn.classList.add('success');
+                    saveBtn.innerText = "Enregistré ! ✓";
+                    
+                    setTimeout(() => {
+                        saveBtn.classList.remove('success');
+                        saveBtn.innerText = originalText;
+                        saveBtn.disabled = false;
+                    }, 3000);
+                } else if (res.status === 401) {
+                    window.location.href = '/login';
+                } else {
+                    alert("Erreur lors de la sauvegarde.");
+                    saveBtn.disabled = false;
+                }
+            } catch (err) {
+                alert("Erreur réseau lors de la sauvegarde.");
+                saveBtn.disabled = false;
+            }
+        }
+
+        async function loadSchedule() {
+            const res = await fetch('/api/admin/schedule');
+            if (res.ok) {
+                currentSchedule = await res.json();
+                if (!currentSchedule.weekly) currentSchedule.weekly = {};
+                if (!currentSchedule.special) currentSchedule.special = {};
+                
+                renderWeeklyRanges();
+                renderSpecialDays();
+            } else if (res.status === 401) {
+                window.location.href = '/login';
+            }
+        }
+
+        async function loadTemplate() {
+            try {
+                const res = await fetch('template.html');
+                const text = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                document.getElementById('header-placeholder').innerHTML = doc.getElementById('header-template').innerHTML;
+                document.getElementById('footer-placeholder').innerHTML = doc.getElementById('footer-template').innerHTML;
+            } catch (err) {}
+        }
+
+        window.onload = () => {
+            loadTemplate();
+            loadSchedule(); 
+        };
+    </script>
+</body>
+</html>
