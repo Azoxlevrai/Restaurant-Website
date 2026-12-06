@@ -123,4 +123,4 @@ Au premier demarrage, le dossier `private/`, les bases SQLite et toutes les tabl
 
 ## Licence
 
-Ce projet est sous licence MIT - voir le fichier [LICENSE](LICENSE).
+Ce projet est sous licence - voir le fichier [LICENSE](LICENSE).
