@@ -124,3 +124,7 @@ Au premier demarrage, le dossier `private/`, les bases SQLite et toutes les tabl
 ## Licence
 
 Ce projet est sous licence - voir le fichier [LICENSE](LICENSE).
+
+## Contact
+
+For any questions, bugs, or issues related to the app, contact me at azoxlevrai@gmail.com
